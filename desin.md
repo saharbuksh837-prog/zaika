@@ -371,5 +371,5 @@ All text should have font size 12px, color white, and line height 1.8.
 
 At the bottom of the footer add a horizontal golden border and write text centered (© 2026 Zaika Restaurant. All Rights Reserved.) with font size 11px and color white.
 
-Add all other images according to their respective headings as well. Make sure every image matches its heading and is displayed in a visually attractive card with a suitable title and description, following a professional Pakistani salon theme,for example mutton karachi img not add and bbq img chage hai yeh sab karna
+Add all other images according to their respective headings as well. Make sure every image matches its heading and is displayed in a visually attractive card with a suitable title and description, following a professional Pakistani salon theme,for example mutton karachi img not add and bbq img chage hai yeh sab karna is ma jaha malai boti bbq hai waha hus ki img aye home page or baki page ma or home page ma karachi gost ma hu ki ikg baki saray pages bhi dekh legiya jaa jo heading hai wahi img ko or koi nhi 
 
