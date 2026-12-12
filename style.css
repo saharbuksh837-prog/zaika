@@ -1077,6 +1077,148 @@ button, input, select, textarea {
   box-shadow: 0 4px 12px rgba(201, 162, 39, 0.4);
 }
 
+.btn-confirm-booking:disabled {
+  background-color: #c8bfa3;
+  color: #555555;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.rate-limit-banner {
+  background-color: #fdf2f2;
+  border: 1px solid #d9534f;
+  border-left: 4px solid #c9302c;
+  color: #9b1c1c;
+  padding: 14px 16px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.rate-limit-banner-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rate-limit-banner-content i {
+  font-size: 18px;
+  color: #c9302c;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.rate-limit-message {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.rate-limit-countdown {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a1414;
+  margin: 4px 0 0 0;
+}
+
+.booking-feedback {
+  padding: 12px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.booking-feedback-success {
+  background-color: #eafaf1;
+  border: 1px solid #27ae60;
+  border-left: 4px solid #1e8449;
+  color: #145a32;
+}
+
+.booking-feedback-error {
+  background-color: #fdf2f2;
+  border: 1px solid #e6b0aa;
+  border-left: 4px solid #c0392b;
+  color: #922b21;
+}
+
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.table-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid #d3ccb8;
+  background-color: var(--cream);
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: left;
+}
+
+.table-chip-available:hover {
+  border-color: var(--golden);
+  background-color: #fffdf5;
+  transform: translateY(-1px);
+}
+
+.table-chip-selected {
+  border: 2px solid var(--dark-green);
+  background-color: #eef6f3;
+  box-shadow: 0 2px 8px rgba(26, 60, 52, 0.15);
+}
+
+.table-chip-booked {
+  background-color: #f4f4f4;
+  border-color: #dcdcdc;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.table-chip-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.table-chip-seats {
+  font-size: 11px;
+  color: var(--grey-text);
+  margin-top: 2px;
+}
+
+.table-chip-status {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+
+.table-chip-available .table-chip-status {
+  background-color: #d9f2e6;
+  color: #145a32;
+}
+
+.table-chip-booked .table-chip-status {
+  background-color: #fadbd8;
+  color: #922b21;
+}
+
 .form-disclaimer {
   font-size: 11px;
   color: #777777;

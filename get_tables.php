@@ -1,0 +1,28 @@
+<?php
+require_once __DIR__ . '/db.php';
+
+try {
+    $pdo = getDB();
+    $ip = getClientIp();
+    $sessionId = session_id();
+
+    $stmt = $pdo->query(
+        "SELECT id, table_number, seats, status
+         FROM tables
+         ORDER BY table_number ASC"
+    );
+
+    $tables = $stmt->fetchAll();
+    $rateLimit = checkRateLimitStatus($pdo, $ip, $sessionId);
+
+    sendJson([
+        'success'    => true,
+        'tables'     => $tables,
+        'rate_limit' => $rateLimit,
+    ]);
+} catch (Throwable $e) {
+    sendJson([
+        'success' => false,
+        'message' => 'Unable to load tables right now. Please try again.',
+    ], 500);
+}
