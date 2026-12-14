@@ -1,28 +1,42 @@
 <?php
-require_once __DIR__ . '/db.php';
+/**
+ * ZAIKA Restaurant - Fetch Tables & Current Rate-Limit Block Status
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/db_config.php';
+
+$sessionId = startSecureSession();
+$ip = getClientIp();
 
 try {
-    $pdo = getDB();
-    $ip = getClientIp();
-    $sessionId = session_id();
+    $pdo = getDbConnection();
+
+    // Auto-unblock expired blocks and check general IP/session block status
+    $rateLimit = getActiveBlockStatus($pdo, $ip, $sessionId);
 
     $stmt = $pdo->query(
         "SELECT id, table_number, seats, status
          FROM tables
          ORDER BY table_number ASC"
     );
-
     $tables = $stmt->fetchAll();
-    $rateLimit = checkRateLimitStatus($pdo, $ip, $sessionId);
 
-    sendJson([
-        'success'    => true,
-        'tables'     => $tables,
+    sendJsonResponse([
+        'success' => true,
+        'tables' => $tables,
         'rate_limit' => $rateLimit,
     ]);
 } catch (Throwable $e) {
-    sendJson([
+    sendJsonResponse([
         'success' => false,
-        'message' => 'Unable to load tables right now. Please try again.',
+        'message' => 'Unable to load tables right now. Please try again later.',
+        'tables' => [],
+        'rate_limit' => [
+            'blocked' => false,
+            'remaining_seconds' => 0,
+            'message' => '',
+        ],
     ], 500);
 }

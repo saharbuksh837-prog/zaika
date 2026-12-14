@@ -1,5 +1,7 @@
-# Deployment sensitive details (Never commit or push to any server)
+# Never upload access tokens or deployment credentials
 deploy.md
 
-# Gemini app internal logs/caches
-.gemini/
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Table Reservation - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -103,7 +103,21 @@
           <select id="resTable" name="table_id" class="reservation-input" required>
             <option value="" disabled selected>Loading tables...</option>
           </select>
-          <div id="tablesGrid" class="tables-grid"></div>
+
+          <div class="tables-floorplan">
+            <div class="floorplan-header">
+              <div class="floorplan-title-wrap">
+                <span class="floorplan-title">Select Your Table</span>
+                <span class="floorplan-subtitle">Click an available round table to choose</span>
+              </div>
+              <div class="floorplan-legend">
+                <span class="legend-item"><span class="legend-dot legend-dot-available"></span>Available</span>
+                <span class="legend-item"><span class="legend-dot legend-dot-selected"></span>Selected</span>
+                <span class="legend-item"><span class="legend-dot legend-dot-booked"></span>Booked</span>
+              </div>
+            </div>
+            <div id="tablesGrid" class="tables-grid"></div>
+          </div>
         </div>
 
         <button type="submit" id="btnBookTable" class="btn-confirm-booking">Book a Table</button>
@@ -270,13 +284,51 @@
 
           const chip = document.createElement('button');
           chip.type = 'button';
-          chip.className = 'table-chip ' + (isAvailable ? 'table-chip-available' : 'table-chip-booked');
+          chip.className = 'round-table-unit ' + (isAvailable ? 'round-table-available' : 'round-table-booked');
           chip.dataset.tableId = String(table.id);
           chip.disabled = !isAvailable;
+          chip.setAttribute(
+            'aria-label',
+            'Table ' + table.table_number + ', ' + table.seats + ' seats, ' + table.status
+          );
+
+          // Pure CSS golden chairs around each round table based on seats
+          const seatCount = parseInt(table.seats, 10) || 4;
+          let chairClasses;
+          if (seatCount <= 2) {
+            chairClasses = ['chair-left', 'chair-right'];
+          } else if (seatCount <= 4) {
+            chairClasses = ['chair-top', 'chair-right', 'chair-bottom', 'chair-left'];
+          } else if (seatCount <= 6) {
+            chairClasses = ['chair-top', 'chair-tr', 'chair-br', 'chair-bottom', 'chair-bl', 'chair-tl'];
+          } else {
+            chairClasses = ['chair-top', 'chair-tr', 'chair-right', 'chair-br', 'chair-bottom', 'chair-bl', 'chair-left', 'chair-tl'];
+          }
+
+          let chairsHtml = '';
+          chairClasses.forEach(function (posClass) {
+            chairsHtml += '<span class="table-chair ' + posClass + '" aria-hidden="true"></span>';
+          });
+
+          const tableCenterHtml = isAvailable
+            ? '<span class="round-table-number">' + table.table_number + '</span>'
+            : '<span class="round-table-cross" aria-hidden="true"></span>';
+
+          const statusPillHtml = isAvailable
+            ? '<span class="round-table-status">Available</span>'
+            : '<span class="round-table-status">Booked</span>';
+
           chip.innerHTML =
-            '<span class="table-chip-name">Table ' + table.table_number + '</span>' +
-            '<span class="table-chip-seats">' + table.seats + ' Seats</span>' +
-            '<span class="table-chip-status">' + table.status + '</span>';
+            '<div class="round-table-arena">' +
+              chairsHtml +
+              '<div class="round-table-top">' +
+                tableCenterHtml +
+              '</div>' +
+            '</div>' +
+            '<div class="round-table-meta">' +
+              '<span class="round-table-name">Table ' + table.table_number + ' &bull; ' + table.seats + ' Seats</span>' +
+              statusPillHtml +
+            '</div>';
 
           if (isAvailable) {
             chip.addEventListener('click', function () {
@@ -292,12 +344,12 @@
       }
 
       function highlightSelectedChip(selectedId) {
-        const chips = tablesGrid.querySelectorAll('.table-chip');
+        const chips = tablesGrid.querySelectorAll('.round-table-unit');
         chips.forEach(function (chip) {
           if (chip.dataset.tableId === selectedId) {
-            chip.classList.add('table-chip-selected');
+            chip.classList.add('round-table-selected');
           } else {
-            chip.classList.remove('table-chip-selected');
+            chip.classList.remove('round-table-selected');
           }
         });
       }
