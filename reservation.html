@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Table Reservation - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -120,8 +120,68 @@
           </div>
         </div>
 
-        <button type="submit" id="btnBookTable" class="btn-confirm-booking">Book a Table</button>
+        <div class="booking-submit-row">
+          <button type="submit" id="btnBookTable" class="btn-confirm-booking">Book a Table</button>
+          <div id="bookingButtonMessage" class="booking-button-message" role="alert" style="display: none;"></div>
+        </div>
       </form>
+
+      <!-- PRINTABLE BOOKING CONFIRMATION SLIP (REPLACES FORM AFTER BOOKING) -->
+      <div id="bookingSlipCard" class="booking-slip-card" style="display: none;" aria-live="polite">
+        <div class="slip-header">
+          <div class="slip-brand">ZAIKA</div>
+          <div class="slip-tagline">Taste of Karachi &bull; Official Booking Confirmation Slip</div>
+          <span class="slip-status-badge">Confirmed</span>
+        </div>
+
+        <div class="slip-details-grid">
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Booking Reference</span>
+            <span id="slipRef" class="slip-detail-value slip-ref-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Guest Name</span>
+            <span id="slipName" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Phone Number</span>
+            <span id="slipPhone" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Assigned Table</span>
+            <span id="slipTable" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Reservation Date</span>
+            <span id="slipDate" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Reservation Time</span>
+            <span id="slipTime" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Number of Guests</span>
+            <span id="slipGuests" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Booked At</span>
+            <span id="slipBookedAt" class="slip-detail-value"></span>
+          </div>
+        </div>
+
+        <div class="slip-footer-note">
+          <p><strong>Address:</strong> Main Tariq Road, Karachi &bull; <strong>Phone:</strong> 021-34567890</p>
+          <p>Need to update or cancel your booking? Use the Booking Request box on our Homepage.</p>
+        </div>
+
+        <div class="slip-actions no-print">
+          <button type="button" id="btnPrintSlip" class="btn-print-slip">
+            <i class="fa-solid fa-print"></i> Print Confirmation Slip
+          </button>
+          <a href="index.html" class="btn-slip-home">Back to Homepage</a>
+        </div>
+        <p class="slip-redirect-hint no-print">You will be automatically redirected to the homepage after printing.</p>
+      </div>
     </div>
   </section>
 
@@ -188,12 +248,27 @@
       const rateLimitMessage = document.getElementById('rateLimitMessage');
       const rateLimitCountdown = document.getElementById('rateLimitCountdown');
       const bookingFeedback = document.getElementById('bookingFeedback');
+      const bookingButtonMessage = document.getElementById('bookingButtonMessage');
+      const bookingSlipCard = document.getElementById('bookingSlipCard');
+      const btnPrintSlip = document.getElementById('btnPrintSlip');
+
+      const slipRef = document.getElementById('slipRef');
+      const slipName = document.getElementById('slipName');
+      const slipPhone = document.getElementById('slipPhone');
+      const slipTable = document.getElementById('slipTable');
+      const slipDate = document.getElementById('slipDate');
+      const slipTime = document.getElementById('slipTime');
+      const slipGuests = document.getElementById('slipGuests');
+      const slipBookedAt = document.getElementById('slipBookedAt');
 
       let blockTimerId = null;
       let remainingSeconds = 0;
       let isStaticHost = false;
+      let pendingPrintRedirect = false;
 
       const STATIC_STORAGE_KEY = 'zaika_static_tables_v1';
+      const STATIC_BOOKINGS_KEY = 'zaika_static_bookings_v1';
+      const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
       const DEFAULT_TABLES = [
         { id: 1, table_number: 1, seats: 2, status: 'Available' },
         { id: 2, table_number: 2, seats: 2, status: 'Available' },
@@ -229,6 +304,93 @@
           // Ignore storage errors
         }
       }
+
+      function getStaticBookings() {
+        try {
+          const saved = localStorage.getItem(STATIC_BOOKINGS_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return [];
+      }
+
+      function saveStaticBookings(bookings) {
+        try {
+          localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(bookings));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function showButtonMessage(message) {
+        bookingButtonMessage.textContent = message;
+        bookingButtonMessage.style.display = 'flex';
+      }
+
+      function hideButtonMessage() {
+        bookingButtonMessage.style.display = 'none';
+        bookingButtonMessage.textContent = '';
+      }
+
+      function showConfirmationSlip(booking) {
+        hideFeedback();
+        hideButtonMessage();
+        rateLimitBanner.style.display = 'none';
+
+        const refCode = booking.reference_code || ('ZAIKA-' + String(booking.id || 1).padStart(4, '0'));
+        slipRef.textContent = refCode;
+        slipName.textContent = booking.full_name || '';
+        slipPhone.textContent = booking.phone_number || '';
+        slipTable.textContent = 'Table ' + booking.table_number + (booking.seats ? ' (' + booking.seats + ' Seats)' : '');
+        slipDate.textContent = booking.date || '';
+        slipTime.textContent = booking.time || '';
+        slipGuests.textContent = booking.guests || '';
+        slipBookedAt.textContent = booking.booked_at || new Date().toLocaleString();
+
+        try {
+          sessionStorage.setItem('zaika_last_booking', JSON.stringify({
+            id: booking.id,
+            reference_code: refCode,
+            phone_number: booking.phone_number,
+            table_number: booking.table_number
+          }));
+        } catch (e) {
+          // Ignore sessionStorage errors
+        }
+
+        // Remove the booking form and display the printable confirmation slip
+        bookingForm.remove();
+        bookingSlipCard.style.display = 'block';
+        bookingSlipCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function redirectHomeAfterPrint() {
+        if (!pendingPrintRedirect) return;
+        pendingPrintRedirect = false;
+        window.location.href = 'index.html';
+      }
+
+      window.addEventListener('afterprint', redirectHomeAfterPrint);
+
+      if (window.matchMedia) {
+        const printMq = window.matchMedia('print');
+        if (printMq && typeof printMq.addEventListener === 'function') {
+          printMq.addEventListener('change', function (mql) {
+            if (!mql.matches && pendingPrintRedirect) {
+              redirectHomeAfterPrint();
+            }
+          });
+        }
+      }
+
+      btnPrintSlip.addEventListener('click', function () {
+        pendingPrintRedirect = true;
+        window.print();
+      });
 
       // Set minimum selectable date to today
       const today = new Date();
@@ -423,18 +585,36 @@
       }
 
       function handleStaticBooking(formData) {
+        hideFeedback();
+        hideButtonMessage();
+
         const fullName = String(formData.get('full_name') || '').trim();
         const phone = String(formData.get('phone_number') || '').trim();
+        const normalizedPhone = phone.replace(/\D+/g, '');
         const date = String(formData.get('date') || '').trim();
         const time = String(formData.get('time') || '').trim();
         const guests = String(formData.get('guests') || '').trim();
         const tableId = parseInt(formData.get('table_id'), 10) || 0;
 
+        if (normalizedPhone.length >= 7) {
+          const bookings = getStaticBookings();
+          const nowMs = Date.now();
+          const existing = bookings.find(function (b) {
+            return b.phone_number === normalizedPhone &&
+              b.status !== 'cancelled' &&
+              (b.status === 'active' || (nowMs - (b.created_ts || 0)) < FIVE_HOURS_MS);
+          });
+          if (existing) {
+            showButtonMessage('You have already booked a table using this phone number.');
+            return;
+          }
+        }
+
         if (fullName.length < 2) {
           showFeedback('Please enter your full name (at least 2 characters).', false);
           return;
         }
-        if (phone.replace(/\D+/g, '').length < 7) {
+        if (normalizedPhone.length < 7) {
           showFeedback('Please enter a valid phone number (7 to 15 digits).', false);
           return;
         }
@@ -465,16 +645,33 @@
 
         target.status = 'Booked';
         saveStaticTables(tables);
-        renderTables(tables);
-        showFeedback(
-          'Booking confirmed! Table ' + target.table_number + ' (' + target.seats + ' Seats) has been reserved for ' +
-          fullName + ' on ' + date + ' at ' + time + ' (' + guests + ').',
-          true
-        );
+
+        const bookings = getStaticBookings();
+        const nextId = bookings.length > 0 ? (bookings[bookings.length - 1].id + 1) : 101;
+        const bookingObj = {
+          id: nextId,
+          reference_code: 'ZAIKA-' + String(nextId).padStart(4, '0'),
+          table_id: target.id,
+          table_number: target.table_number,
+          seats: target.seats,
+          full_name: fullName,
+          phone_number: normalizedPhone,
+          date: date,
+          time: time,
+          guests: guests,
+          status: 'active',
+          booked_at: new Date().toLocaleString(),
+          created_ts: Date.now()
+        };
+        bookings.push(bookingObj);
+        saveStaticBookings(bookings);
+
+        showConfirmationSlip(bookingObj);
       }
 
       bookingForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        hideButtonMessage();
 
         const formData = new FormData(bookingForm);
 
@@ -501,14 +698,18 @@
           const data = await res.json();
 
           if (data.blocked) {
+            hideButtonMessage();
             showBlockUI(data.message, data.remaining_seconds);
             return;
           }
 
           btnBookTable.disabled = false;
 
-          if (data.success) {
-            showFeedback(data.message, true);
+          if (data.success && data.booking) {
+            showConfirmationSlip(data.booking);
+          } else if (data.already_booked) {
+            hideFeedback();
+            showButtonMessage(data.button_message || data.message || 'You have already booked a table using this phone number.');
             await fetchTables();
           } else {
             showFeedback(data.message || 'Could not complete booking.', false);

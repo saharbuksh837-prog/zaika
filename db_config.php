@@ -17,7 +17,7 @@ const GENERAL_FIRST_BLOCK_SECONDS = 60;       // 1 minute
 const GENERAL_REPEAT_BLOCK_SECONDS = 600;     // 10 minutes
 const DUPLICATE_FIRST_BLOCK_SECONDS = 30;     // 30 seconds (phone block)
 const DUPLICATE_REPEAT_BLOCK_SECONDS = 600;   // 10 minutes
-const BOOKING_COOLDOWN_SECONDS = 30;          // Once in 30 seconds per IP + phone
+const BOOKING_COOLDOWN_HOURS = 5;             // Once in 5 hours per IP + phone (unless cancelled)
 
 function startSecureSession(): string
 {

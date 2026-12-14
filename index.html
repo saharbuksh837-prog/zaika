@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ZAIKA - Taste of Karachi | Authentic Pakistani Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -187,6 +187,83 @@
     </div>
   </section>
 
+  <!-- BOOKING UPDATE & CANCELLATION REQUEST SECTION -->
+  <section id="manage-booking" class="booking-request-section">
+    <div class="booking-request-container">
+      <span class="section-label">Manage Reservation</span>
+      <h2 class="booking-request-title">Update or Cancel Your Table Booking</h2>
+      <p class="booking-request-desc">Need to change your reservation details or cancel your booked table? Submit a request below. Cancellations take effect immediately so you can book a new table right away.</p>
+
+      <div class="booking-request-card">
+        <div id="homeRequestFeedback" class="booking-feedback" role="status" style="display: none;"></div>
+
+        <form id="bookingRequestForm" action="booking_request.php" method="POST" novalidate>
+          <div class="request-form-row">
+            <div class="reservation-form-group">
+              <label for="reqPhone" class="reservation-label">Booking Phone Number *</label>
+              <input type="tel" id="reqPhone" name="phone_number" class="reservation-input" placeholder="e.g. 0300-1234567" required>
+            </div>
+
+            <div class="reservation-form-group">
+              <label for="reqBookingId" class="reservation-label">Booking Reference / ID (Optional)</label>
+              <input type="text" id="reqBookingId" name="booking_id" class="reservation-input" placeholder="e.g. ZAIKA-0001">
+            </div>
+          </div>
+
+          <div class="reservation-form-group">
+            <label for="reqType" class="reservation-label">Request Type *</label>
+            <select id="reqType" name="request_type" class="reservation-input" required>
+              <option value="update">Booking Update Request</option>
+              <option value="cancellation">Booking Cancellation Request</option>
+            </select>
+          </div>
+
+          <div id="updateFieldsWrap" class="request-update-fields">
+            <div class="request-form-row request-form-row-3">
+              <div class="reservation-form-group">
+                <label for="reqNewDate" class="reservation-label">New Date (Optional)</label>
+                <input type="date" id="reqNewDate" name="new_date" class="reservation-input">
+              </div>
+
+              <div class="reservation-form-group">
+                <label for="reqNewTime" class="reservation-label">New Time (Optional)</label>
+                <input type="time" id="reqNewTime" name="new_time" class="reservation-input">
+              </div>
+
+              <div class="reservation-form-group">
+                <label for="reqNewGuests" class="reservation-label">New Guests (Optional)</label>
+                <select id="reqNewGuests" name="new_guests" class="reservation-input">
+                  <option value="">Keep current</option>
+                  <option value="1 Person">1 Person</option>
+                  <option value="2 People">2 People (Couple)</option>
+                  <option value="3-4 People">3 - 4 People</option>
+                  <option value="5-6 People">5 - 6 People</option>
+                  <option value="7-8 People">7 - 8 People (Family)</option>
+                  <option value="10+ People">10+ People (Large Gathering)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="cancelNoteWrap" class="request-cancel-note" style="display: none;">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>Submitting a cancellation request will clear your active booking session, release your table, and let you book a new table immediately.</span>
+          </div>
+
+          <div class="reservation-form-group">
+            <label for="reqMessage" class="reservation-label">Your Message *</label>
+            <textarea id="reqMessage" name="message" class="reservation-input request-textarea" rows="3" placeholder="Write your booking update or cancellation reason here..." required></textarea>
+          </div>
+
+          <div class="request-submit-actions">
+            <button type="submit" id="btnSubmitRequest" class="btn-confirm-booking">Submit Request</button>
+            <a id="rebookNowLink" href="reservation.html" class="btn-rebook-now" style="display: none;">Book a New Table</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- FOOTER SECTION -->
   <footer class="site-footer">
     <div class="footer-top">
@@ -237,6 +314,181 @@
       <p class="footer-copyright">© 2026 Zaika Restaurant. All Rights Reserved.</p>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      const form = document.getElementById('bookingRequestForm');
+      if (!form) return;
+
+      const reqPhone = document.getElementById('reqPhone');
+      const reqBookingId = document.getElementById('reqBookingId');
+      const reqType = document.getElementById('reqType');
+      const reqNewDate = document.getElementById('reqNewDate');
+      const reqMessage = document.getElementById('reqMessage');
+      const updateFieldsWrap = document.getElementById('updateFieldsWrap');
+      const cancelNoteWrap = document.getElementById('cancelNoteWrap');
+      const feedback = document.getElementById('homeRequestFeedback');
+      const btnSubmit = document.getElementById('btnSubmitRequest');
+      const rebookNowLink = document.getElementById('rebookNowLink');
+
+      const STATIC_STORAGE_KEY = 'zaika_static_tables_v1';
+      const STATIC_BOOKINGS_KEY = 'zaika_static_bookings_v1';
+      const STATIC_REQUESTS_KEY = 'zaika_static_requests_v1';
+
+      // Set min date to today for update date picker
+      const today = new Date();
+      reqNewDate.min =
+        today.getFullYear() + '-' +
+        String(today.getMonth() + 1).padStart(2, '0') + '-' +
+        String(today.getDate()).padStart(2, '0');
+
+      // Prefill phone / booking reference if user just returned from printing a slip
+      try {
+        const lastRaw = sessionStorage.getItem('zaika_last_booking');
+        if (lastRaw) {
+          const last = JSON.parse(lastRaw);
+          if (last && last.phone_number && !reqPhone.value) {
+            reqPhone.value = last.phone_number;
+          }
+          if (last && last.reference_code && !reqBookingId.value) {
+            reqBookingId.value = last.reference_code;
+          }
+        }
+      } catch (e) {
+        // Ignore sessionStorage errors
+      }
+
+      function toggleRequestFields() {
+        const isCancel = reqType.value === 'cancellation';
+        updateFieldsWrap.style.display = isCancel ? 'none' : 'block';
+        cancelNoteWrap.style.display = isCancel ? 'flex' : 'none';
+      }
+
+      reqType.addEventListener('change', toggleRequestFields);
+      toggleRequestFields();
+
+      function showHomeFeedback(msg, isSuccess) {
+        feedback.textContent = msg;
+        feedback.className = 'booking-feedback ' + (isSuccess ? 'booking-feedback-success' : 'booking-feedback-error');
+        feedback.style.display = 'block';
+      }
+
+      function handleStaticRequest(formData) {
+        const phone = String(formData.get('phone_number') || '').replace(/\D+/g, '');
+        const type = String(formData.get('request_type') || '').toLowerCase();
+        const msg = String(formData.get('message') || '').trim();
+        const newDate = String(formData.get('new_date') || '').trim();
+        const newTime = String(formData.get('new_time') || '').trim();
+        const newGuests = String(formData.get('new_guests') || '').trim();
+
+        if (phone.length < 7) {
+          showHomeFeedback('Please enter a valid phone number used for your booking (7 to 15 digits).', false);
+          return;
+        }
+        if (msg.length < 3) {
+          showHomeFeedback('Please enter a message describing your request (at least 3 characters).', false);
+          return;
+        }
+
+        let bookings = [];
+        let tables = [];
+        let requests = [];
+        try {
+          bookings = JSON.parse(localStorage.getItem(STATIC_BOOKINGS_KEY) || '[]');
+          tables = JSON.parse(localStorage.getItem(STATIC_STORAGE_KEY) || '[]');
+          requests = JSON.parse(localStorage.getItem(STATIC_REQUESTS_KEY) || '[]');
+        } catch (e) {
+          bookings = [];
+        }
+
+        let targetIdx = -1;
+        for (let i = bookings.length - 1; i >= 0; i--) {
+          if (bookings[i].phone_number === phone && bookings[i].status === 'active') {
+            targetIdx = i;
+            break;
+          }
+        }
+
+        if (targetIdx === -1) {
+          showHomeFeedback('No active booking was found for this phone number.', false);
+          return;
+        }
+
+        const booking = bookings[targetIdx];
+        requests.push({
+          id: requests.length + 1,
+          booking_id: booking.id,
+          phone_number: phone,
+          request_type: type,
+          message: msg,
+          created_at: new Date().toISOString()
+        });
+
+        if (type === 'cancellation') {
+          booking.status = 'cancelled';
+          booking.session_id = '';
+          tables.forEach(function (t) {
+            if (Number(t.id) === Number(booking.table_id)) {
+              t.status = 'Available';
+            }
+          });
+          localStorage.setItem(STATIC_STORAGE_KEY, JSON.stringify(tables));
+          localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(bookings));
+          localStorage.setItem(STATIC_REQUESTS_KEY, JSON.stringify(requests));
+          try { sessionStorage.removeItem('zaika_last_booking'); } catch (e) {}
+          showHomeFeedback('Your booking (' + booking.reference_code + ' - Table ' + booking.table_number + ') has been cancelled. You can immediately book a new table.', true);
+          rebookNowLink.style.display = 'inline-block';
+          reqMessage.value = '';
+        } else {
+          if (newDate) booking.date = newDate;
+          if (newTime) booking.time = newTime;
+          if (newGuests) booking.guests = newGuests;
+          localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(bookings));
+          localStorage.setItem(STATIC_REQUESTS_KEY, JSON.stringify(requests));
+          showHomeFeedback('Your update request for booking ' + booking.reference_code + ' (Table ' + booking.table_number + ') has been recorded.', true);
+          rebookNowLink.style.display = 'none';
+          reqMessage.value = '';
+        }
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        rebookNowLink.style.display = 'none';
+        const formData = new FormData(form);
+        btnSubmit.disabled = true;
+
+        try {
+          const res = await fetch('booking_request.php', {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin'
+          });
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.indexOf('application/json') === -1) {
+            btnSubmit.disabled = false;
+            handleStaticRequest(formData);
+            return;
+          }
+          const data = await res.json();
+          btnSubmit.disabled = false;
+
+          if (data.success) {
+            showHomeFeedback(data.message, true);
+            reqMessage.value = '';
+            if (data.can_rebook) {
+              rebookNowLink.style.display = 'inline-block';
+              try { sessionStorage.removeItem('zaika_last_booking'); } catch (e) {}
+            }
+          } else {
+            showHomeFeedback(data.message || 'Unable to process your request.', false);
+          }
+        } catch (err) {
+          btnSubmit.disabled = false;
+          handleStaticRequest(formData);
+        }
+      });
+    })();
+  </script>
 
 </body>
 </html>

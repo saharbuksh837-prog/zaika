@@ -65,3 +65,24 @@ CREATE TABLE IF NOT EXISTS `field_login_attempt` (
   KEY `idx_fla_session` (`session_id`),
   KEY `idx_fla_ip` (`ipaddress`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- 4. Booking update & cancellation requests table linked to original booking (user_input)
+CREATE TABLE IF NOT EXISTS `booking_requests` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `booking_id` INT(11) NOT NULL,
+  `phone_number` VARCHAR(50) NOT NULL,
+  `request_type` ENUM('update', 'cancellation') NOT NULL,
+  `message` TEXT NOT NULL,
+  `requested_date` VARCHAR(50) NULL DEFAULT NULL,
+  `requested_time` VARCHAR(50) NULL DEFAULT NULL,
+  `requested_guests` VARCHAR(50) NULL DEFAULT NULL,
+  `ipaddress` VARCHAR(45) NOT NULL,
+  `request_status` VARCHAR(50) NOT NULL DEFAULT 'recorded',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_br_booking_id` (`booking_id`),
+  KEY `idx_br_phone` (`phone_number`),
+  CONSTRAINT `fk_booking_requests_booking`
+    FOREIGN KEY (`booking_id`) REFERENCES `user_input` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

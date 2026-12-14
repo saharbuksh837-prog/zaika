@@ -41,32 +41,33 @@ try {
         ], 429);
     }
 
-    // STEP 2: Check duplicate / active booking / 30-second cooldown for submitted phone number
+    // STEP 2: Check duplicate / active booking / 5-hour window (excluding cancelled bookings)
     if (strlen($normalizedPhone) >= 7) {
         $dupStmt = $pdo->prepare(
             "SELECT u.id, u.table_id, u.status, u.ipaddress, t.table_number,
-                    TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(u.created_at, INTERVAL :cooldown SECOND)) AS secs_left
+                    TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(u.created_at, INTERVAL :cooldown HOUR)) AS mins_left
              FROM user_input u
              LEFT JOIN tables t ON t.id = u.table_id
-             WHERE (
-                     REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
-                     AND u.status = 'active'
-                     AND u.created_at > DATE_SUB(NOW(), INTERVAL :cooldown1 SECOND)
-                   )
-                OR (
-                     REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
-                     AND u.ipaddress = :ip
-                     AND u.created_at > DATE_SUB(NOW(), INTERVAL :cooldown2 SECOND)
+             WHERE u.status != 'cancelled'
+               AND (
+                     (
+                       REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
+                       AND u.status = 'active'
+                     )
+                  OR (
+                       REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
+                       AND u.ipaddress = :ip
+                       AND u.created_at >= DATE_SUB(NOW(), INTERVAL :cooldown2 HOUR)
+                     )
                    )
              ORDER BY u.id DESC
              LIMIT 1"
         );
-        $dupStmt->bindValue(':cooldown', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
+        $dupStmt->bindValue(':cooldown', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
         $dupStmt->bindValue(':phone1', $normalizedPhone, PDO::PARAM_STR);
-        $dupStmt->bindValue(':cooldown1', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
         $dupStmt->bindValue(':phone2', $normalizedPhone, PDO::PARAM_STR);
         $dupStmt->bindValue(':ip', $ip, PDO::PARAM_STR);
-        $dupStmt->bindValue(':cooldown2', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
+        $dupStmt->bindValue(':cooldown2', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
         $dupStmt->execute();
         $existingBooking = $dupStmt->fetch();
 
@@ -82,20 +83,12 @@ try {
                 ], 429);
             }
 
-            $existingTableLabel = !empty($existingBooking['table_number'])
-                ? 'Table ' . (int) $existingBooking['table_number']
-                : 'a table';
-
-            $secsLeft = isset($existingBooking['secs_left']) ? max(1, (int) $existingBooking['secs_left']) : BOOKING_COOLDOWN_SECONDS;
-            $cooldownNote = " Please wait {$secsLeft}s before booking again.";
-
             sendJsonResponse([
                 'success' => false,
                 'blocked' => false,
                 'already_booked' => true,
-                'message' => "You already have a table booked ({$existingTableLabel}). You can only book one table once within "
-                    . BOOKING_COOLDOWN_SECONDS
-                    . " seconds using the same phone number and IP address.{$cooldownNote}",
+                'message' => 'You have already booked a table using this phone number.',
+                'button_message' => 'You have already booked a table using this phone number.',
             ], 409);
         }
     }
@@ -173,57 +166,43 @@ try {
     // STEP 5: Atomic transaction to prevent double booking & concurrent bot inserts
     $pdo->beginTransaction();
 
-    // Re-check duplicate booking inside transaction (within 30-second cooldown)
+    // Re-check duplicate booking inside transaction (5-hour window, excluding cancelled)
     $recheckStmt = $pdo->prepare(
         "SELECT u.id, t.table_number
          FROM user_input u
          LEFT JOIN tables t ON t.id = u.table_id
-         WHERE (
-                 REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
-                 AND u.status = 'active'
-                 AND u.created_at > DATE_SUB(NOW(), INTERVAL :cooldown1 SECOND)
-               )
-            OR (
-                 REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
-                 AND u.ipaddress = :ip
-                 AND u.created_at > DATE_SUB(NOW(), INTERVAL :cooldown2 SECOND)
+         WHERE u.status != 'cancelled'
+           AND (
+                 (
+                   REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
+                   AND u.status = 'active'
+                 )
+              OR (
+                   REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
+                   AND u.ipaddress = :ip
+                   AND u.created_at >= DATE_SUB(NOW(), INTERVAL :cooldown HOUR)
+                 )
                )
          LIMIT 1
          FOR UPDATE"
     );
     $recheckStmt->bindValue(':phone1', $normalizedPhone, PDO::PARAM_STR);
-    $recheckStmt->bindValue(':cooldown1', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
     $recheckStmt->bindValue(':phone2', $normalizedPhone, PDO::PARAM_STR);
     $recheckStmt->bindValue(':ip', $ip, PDO::PARAM_STR);
-    $recheckStmt->bindValue(':cooldown2', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
+    $recheckStmt->bindValue(':cooldown', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
     $recheckStmt->execute();
     $concurrentDup = $recheckStmt->fetch();
 
     if ($concurrentDup) {
         $pdo->rollBack();
-        $existingTableLabel = !empty($concurrentDup['table_number'])
-            ? 'Table ' . (int) $concurrentDup['table_number']
-            : 'a table';
         sendJsonResponse([
             'success' => false,
             'blocked' => false,
             'already_booked' => true,
-            'message' => "You already have a table booked ({$existingTableLabel}). You can only book once within "
-                . BOOKING_COOLDOWN_SECONDS . ' seconds using the same phone number and IP address.',
+            'message' => 'You have already booked a table using this phone number.',
+            'button_message' => 'You have already booked a table using this phone number.',
         ], 409);
     }
-
-    // Mark any prior expired (>30s) active booking for this phone number as completed
-    $expirePrevStmt = $pdo->prepare(
-        "UPDATE user_input
-         SET status = 'completed'
-         WHERE REPLACE(REPLACE(REPLACE(REPLACE(phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone
-           AND status = 'active'
-           AND created_at <= DATE_SUB(NOW(), INTERVAL :cooldown SECOND)"
-    );
-    $expirePrevStmt->bindValue(':phone', $normalizedPhone, PDO::PARAM_STR);
-    $expirePrevStmt->bindValue(':cooldown', BOOKING_COOLDOWN_SECONDS, PDO::PARAM_INT);
-    $expirePrevStmt->execute();
 
     // Lock the requested table row
     $tableStmt = $pdo->prepare(
@@ -275,10 +254,15 @@ try {
     ]);
 
     $bookingId = (int) $pdo->lastInsertId();
+    $nowRow = $pdo->query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS booked_at")->fetch();
+    $bookedAt = $nowRow ? (string) $nowRow['booked_at'] : date('Y-m-d H:i:s');
     $pdo->commit();
+
+    $_SESSION['active_booking_id'] = $bookingId;
 
     $tableNumber = (int) $table['table_number'];
     $seats = (int) $table['seats'];
+    $referenceCode = 'ZAIKA-' . str_pad((string) $bookingId, 4, '0', STR_PAD_LEFT);
 
     sendJsonResponse([
         'success' => true,
@@ -286,6 +270,7 @@ try {
         'message' => "Booking confirmed! Table {$tableNumber} ({$seats} Seats) has been reserved for {$fullName} on {$date} at {$time} ({$guests}).",
         'booking' => [
             'id' => $bookingId,
+            'reference_code' => $referenceCode,
             'table_id' => $tableId,
             'table_number' => $tableNumber,
             'seats' => $seats,
@@ -295,6 +280,7 @@ try {
             'time' => $time,
             'guests' => $guests,
             'status' => 'active',
+            'booked_at' => $bookedAt,
         ],
     ], 200);
 } catch (Throwable $e) {
