@@ -1232,7 +1232,7 @@ button, input, select, textarea {
 
 .tables-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(156px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px 18px;
   justify-items: center;
   align-items: start;
@@ -1254,8 +1254,8 @@ button, input, select, textarea {
 
 .round-table-arena {
   position: relative;
-  width: 152px;
-  height: 152px;
+  width: 146px;
+  height: 146px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1264,8 +1264,8 @@ button, input, select, textarea {
 /* Small golden chairs around each round table (pure CSS) */
 .table-chair {
   position: absolute;
-  width: 24px;
-  height: 11px;
+  width: 22px;
+  height: 10px;
   border-radius: 6px 6px 3px 3px;
   background: linear-gradient(180deg, #E8CA82 0%, #D4AF63 65%, #B89042 100%);
   border: 1px solid #96712E;
@@ -1276,50 +1276,50 @@ button, input, select, textarea {
 }
 
 .chair-top {
-  top: 3px;
+  top: 2px;
   left: 50%;
   transform: translateX(-50%);
 }
 
 .chair-bottom {
-  bottom: 3px;
+  bottom: 2px;
   left: 50%;
   transform: translateX(-50%) rotate(180deg);
 }
 
 .chair-left {
-  left: -3px;
+  left: -4px;
   top: 50%;
   transform: translateY(-50%) rotate(-90deg);
 }
 
 .chair-right {
-  right: -3px;
+  right: -4px;
   top: 50%;
   transform: translateY(-50%) rotate(90deg);
 }
 
 .chair-tr {
-  top: 22px;
-  right: 14px;
+  top: 21px;
+  right: 13px;
   transform: rotate(45deg);
 }
 
 .chair-br {
-  bottom: 22px;
-  right: 14px;
+  bottom: 21px;
+  right: 13px;
   transform: rotate(135deg);
 }
 
 .chair-bl {
-  bottom: 22px;
-  left: 14px;
+  bottom: 21px;
+  left: 13px;
   transform: rotate(-135deg);
 }
 
 .chair-tl {
-  top: 22px;
-  left: 14px;
+  top: 21px;
+  left: 13px;
   transform: rotate(-45deg);
 }
 
@@ -1914,17 +1914,21 @@ textarea.contact-input {
     grid-template-columns: 1fr;
   }
 
+  .reservation-hero-banner {
+    padding: 40px 12px 60px 12px;
+  }
+
   .reservation-card {
-    padding: 24px 16px;
+    padding: 22px 14px;
   }
 
   .tables-floorplan {
-    padding: 18px 12px 20px 12px;
+    padding: 16px 10px 20px 10px;
   }
 
   .tables-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 22px 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 8px;
   }
 
   .site-footer {
@@ -1942,7 +1946,7 @@ textarea.contact-input {
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 350px) {
   .tables-grid {
     grid-template-columns: 1fr;
     gap: 20px;

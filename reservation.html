@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Table Reservation - ZAIKA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -191,6 +191,44 @@
 
       let blockTimerId = null;
       let remainingSeconds = 0;
+      let isStaticHost = false;
+
+      const STATIC_STORAGE_KEY = 'zaika_static_tables_v1';
+      const DEFAULT_TABLES = [
+        { id: 1, table_number: 1, seats: 2, status: 'Available' },
+        { id: 2, table_number: 2, seats: 2, status: 'Available' },
+        { id: 3, table_number: 3, seats: 4, status: 'Booked' },
+        { id: 4, table_number: 4, seats: 4, status: 'Available' },
+        { id: 5, table_number: 5, seats: 6, status: 'Available' },
+        { id: 6, table_number: 6, seats: 6, status: 'Available' },
+        { id: 7, table_number: 7, seats: 8, status: 'Available' },
+        { id: 8, table_number: 8, seats: 8, status: 'Available' },
+        { id: 9, table_number: 9, seats: 10, status: 'Available' },
+        { id: 10, table_number: 10, seats: 12, status: 'Available' }
+      ];
+
+      function getStaticTables() {
+        try {
+          const saved = localStorage.getItem(STATIC_STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length === 10) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        return DEFAULT_TABLES.map(function (t) { return Object.assign({}, t); });
+      }
+
+      function saveStaticTables(tables) {
+        try {
+          localStorage.setItem(STATIC_STORAGE_KEY, JSON.stringify(tables));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
 
       // Set minimum selectable date to today
       const today = new Date();
@@ -361,7 +399,12 @@
       async function fetchTables() {
         try {
           const res = await fetch('get_tables.php', { credentials: 'same-origin' });
+          const contentType = res.headers.get('content-type') || '';
+          if (!res.ok || contentType.indexOf('application/json') === -1) {
+            throw new Error('PHP JSON endpoint unavailable');
+          }
           const data = await res.json();
+          isStaticHost = false;
 
           if (data.rate_limit && data.rate_limit.blocked) {
             showBlockUI(data.rate_limit.message, data.rate_limit.remaining_seconds);
@@ -373,14 +416,73 @@
             renderTables(data.tables || []);
           }
         } catch (err) {
-          console.error('Error fetching tables:', err);
+          // Fallback for static hosting (e.g. GitHub Pages where PHP is not executed)
+          isStaticHost = true;
+          renderTables(getStaticTables());
         }
+      }
+
+      function handleStaticBooking(formData) {
+        const fullName = String(formData.get('full_name') || '').trim();
+        const phone = String(formData.get('phone_number') || '').trim();
+        const date = String(formData.get('date') || '').trim();
+        const time = String(formData.get('time') || '').trim();
+        const guests = String(formData.get('guests') || '').trim();
+        const tableId = parseInt(formData.get('table_id'), 10) || 0;
+
+        if (fullName.length < 2) {
+          showFeedback('Please enter your full name (at least 2 characters).', false);
+          return;
+        }
+        if (phone.replace(/\D+/g, '').length < 7) {
+          showFeedback('Please enter a valid phone number (7 to 15 digits).', false);
+          return;
+        }
+        if (!date) {
+          showFeedback('Please select a valid reservation date.', false);
+          return;
+        }
+        if (!time) {
+          showFeedback('Please select a valid reservation time.', false);
+          return;
+        }
+        if (!guests) {
+          showFeedback('Please select the number of guests.', false);
+          return;
+        }
+        if (tableId <= 0) {
+          showFeedback('Please select an available table.', false);
+          return;
+        }
+
+        const tables = getStaticTables();
+        const target = tables.find(function (t) { return Number(t.id) === tableId; });
+        if (!target || String(target.status).toLowerCase() !== 'available') {
+          showFeedback('That table is already booked. Please choose another available table.', false);
+          renderTables(tables);
+          return;
+        }
+
+        target.status = 'Booked';
+        saveStaticTables(tables);
+        renderTables(tables);
+        showFeedback(
+          'Booking confirmed! Table ' + target.table_number + ' (' + target.seats + ' Seats) has been reserved for ' +
+          fullName + ' on ' + date + ' at ' + time + ' (' + guests + ').',
+          true
+        );
       }
 
       bookingForm.addEventListener('submit', async function (e) {
         e.preventDefault();
 
         const formData = new FormData(bookingForm);
+
+        if (isStaticHost) {
+          handleStaticBooking(formData);
+          return;
+        }
+
         btnBookTable.disabled = true;
 
         try {
@@ -389,6 +491,13 @@
             body: formData,
             credentials: 'same-origin'
           });
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.indexOf('application/json') === -1) {
+            isStaticHost = true;
+            btnBookTable.disabled = false;
+            handleStaticBooking(formData);
+            return;
+          }
           const data = await res.json();
 
           if (data.blocked) {
