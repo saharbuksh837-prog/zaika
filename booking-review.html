@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm Your Booking - ZAIKAA Restaurant</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css?v=10">
+</head>
+<body class="booking-theme-page zaikaa-booking-page">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <a href="index.html" class="logo-container">
+      <span class="logo-title">ZAIKA</span>
+      <span class="logo-subtitle">Taste of Karachi</span>
+    </a>
+
+    <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
+    <label for="nav-toggle" class="mobile-toggle" aria-label="Toggle Navigation">
+      <i class="fa-solid fa-bars"></i>
+    </label>
+
+    <div class="nav-wrapper">
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="about.html" class="nav-link">About Us</a>
+        <a href="menu.html" class="nav-link">Menu</a>
+        <a href="gallery.html" class="nav-link">Gallery</a>
+        <a href="reservation.html" class="nav-link active">Reservation</a>
+        <a href="contact.html" class="nav-link">Contact Us</a>
+      </nav>
+
+      <a href="select-menu.html" class="cart-button" title="Your Selected Food">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span id="headerCartBadge" class="cart-badge">0</span>
+      </a>
+
+      <a href="reservation.html" class="btn-book-header">Book Table</a>
+    </div>
+  </header>
+
+  <!-- FINAL BOOKING CONFIRMATION & RECEIPT SECTION -->
+  <section class="zaikaa-section">
+    <div class="zaikaa-container-narrow">
+
+      <!-- CONFIRMATION HEADER (HIDDEN ONCE RECEIPT OPENS) -->
+      <div id="confirmHeaderWrap" class="no-print">
+        <h1 class="zaikaa-main-heading">Confirm Your Booking</h1>
+        <p class="zaikaa-main-desc">Please check your booking details before completing your reservation.</p>
+
+        <!-- PROGRESS BAR -->
+        <div class="wizard-stepper" aria-label="Booking Progress">
+          <div class="wizard-step-item completed">
+            <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+            <span class="wizard-step-label">Your Info</span>
+          </div>
+          <div class="wizard-step-line"></div>
+          <div class="wizard-step-item completed">
+            <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+            <span class="wizard-step-label">Choose Table</span>
+          </div>
+          <div class="wizard-step-line"></div>
+          <div class="wizard-step-item completed">
+            <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+            <span class="wizard-step-label">Food Menu</span>
+          </div>
+          <div class="wizard-step-line"></div>
+          <div class="wizard-step-item active">
+            <span class="wizard-step-circle">4</span>
+            <span class="wizard-step-label">Confirm</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="reviewFeedback" class="booking-feedback no-print" role="alert" style="display: none;"></div>
+
+      <!-- FINAL BOOKING CONFIRMATION CARD -->
+      <div id="reviewPanel" class="zaikaa-white-card">
+        <h2 class="zaikaa-card-heading">Your Booking Details</h2>
+
+        <div class="slip-details-grid">
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Customer Full Name</span>
+            <span id="sumName" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Phone Number</span>
+            <span id="sumPhone" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Booking Date</span>
+            <span id="sumDate" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Booking Time</span>
+            <span id="sumTime" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Selected Table Number</span>
+            <span id="sumTable" class="slip-detail-value"></span>
+          </div>
+          <div class="slip-detail-row">
+            <span class="slip-detail-label">Seating Capacity</span>
+            <span id="sumCapacity" class="slip-detail-value"></span>
+          </div>
+        </div>
+
+        <div class="summary-section-card" style="margin-top: 18px;">
+          <h3 class="summary-section-heading"><i class="fa-solid fa-utensils"></i> Selected Food Items</h3>
+          <div id="sumFoodContainer"></div>
+          <div class="summary-total-bar">
+            <span>Total Food Price</span>
+            <span id="sumFoodTotal" class="summary-total-amount">Rs. 0</span>
+          </div>
+        </div>
+
+        <div class="wizard-nav-bar">
+          <a href="select-menu.html" class="btn-zaikaa-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back
+          </a>
+          <button type="button" id="btnConfirmBooking" class="btn-zaikaa-gold">
+            <i class="fa-solid fa-check-circle"></i> Confirm Your Booking
+          </button>
+        </div>
+      </div>
+
+      <!-- FINAL BOOKING RECEIPT SECTION (ONLY SHOWN AFTER SAVING TO DATABASE) -->
+      <div id="receiptPanel" style="display: none;">
+        <div class="zaikaa-receipt-card" aria-live="polite">
+          <div class="receipt-top-header">
+            <h1 class="receipt-restaurant-name">ZAIKAA RESTAURANT</h1>
+            <p class="receipt-thankyou-gold">Thank You For Choosing Us</p>
+          </div>
+
+          <div class="receipt-success-box">
+            <p class="receipt-success-title">Your Table Has Been Successfully Booked!</p>
+            <p class="receipt-success-sub">Thank you for booking! Please save or print your confirmation.</p>
+          </div>
+
+          <div class="slip-details-grid">
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Booking Number</span>
+              <span id="recCode" class="slip-detail-value slip-ref-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Customer Name</span>
+              <span id="recName" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Phone Number</span>
+              <span id="recPhone" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Selected Table</span>
+              <span id="recTable" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Seating Capacity</span>
+              <span id="recCapacity" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Booking Date</span>
+              <span id="recDate" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Booking Time</span>
+              <span id="recTime" class="slip-detail-value"></span>
+            </div>
+            <div class="slip-detail-row">
+              <span class="slip-detail-label">Confirmed At</span>
+              <span id="recBookedAt" class="slip-detail-value"></span>
+            </div>
+          </div>
+
+          <div class="slip-food-section" style="margin-top: 16px;">
+            <h4 class="slip-food-heading">Food Order Details</h4>
+            <div id="recFoodBody"></div>
+            <div id="recTotalRow" class="slip-food-total-row" style="display: none;">
+              <span>Total Amount</span>
+              <span id="recTotalAmount">Rs. 0</span>
+            </div>
+          </div>
+
+          <div class="slip-footer-note">
+            <p><strong>Address:</strong> Main Tariq Road, Karachi &bull; <strong>Phone:</strong> 021-34567890</p>
+            <p>Need to request a change or cancellation? Use the message box on our Home Page.</p>
+          </div>
+
+          <div class="slip-actions no-print">
+            <button type="button" id="btnPrintReceipt" class="btn-zaikaa-gold">
+              <i class="fa-solid fa-print"></i> Print Receipt
+            </button>
+            <a href="index.html" class="btn-zaikaa-green">
+              <i class="fa-solid fa-house"></i> Back to Home
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h3 class="footer-logo">ZAIKA</h3>
+        <p class="footer-about-text">Zaika mein hum Karachi ka asli desi zaiqa aap tak pohanchate hain. Fresh ingredients, traditional masalay aur dil se banaya gaya khana hamari pehchan hai.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Quick Links</h4>
+        <div class="footer-links-list">
+          <a href="index.html" class="footer-link-item">Home</a>
+          <a href="about.html" class="footer-link-item">About Us</a>
+          <a href="menu.html" class="footer-link-item">Menu</a>
+          <a href="gallery.html" class="footer-link-item">Gallery</a>
+          <a href="reservation.html" class="footer-link-item">Reservation</a>
+          <a href="contact.html" class="footer-link-item">Contact Us</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Contact Us</h4>
+        <div class="footer-contact-details">
+          <div class="footer-contact-line"><i class="fa-solid fa-location-dot"></i><span>Address: Main Tariq Road, Karachi</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-phone"></i><span>Phone: 021-34567890</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-envelope"></i><span>Email: info@zaikarestaurant.com</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-clock"></i><span>Opening Hours: 12pm - 12am</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copyright">© 2026 Zaikaa Restaurant. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="booking_flow.js?v=2"></script>
+  <script>
+    (function () {
+      const ZB = window.ZaikaBooking;
+      const draft = ZB.loadDraft();
+
+      if (!draft.customer_name || !draft.phone || !draft.booking_date || !draft.booking_time) {
+        window.location.href = 'reservation.html';
+        return;
+      }
+      if (!draft.table_number) {
+        window.location.href = 'select-table.html';
+        return;
+      }
+
+      ZB.updateHeaderCartBadge(draft.cart);
+
+      const confirmHeaderWrap = document.getElementById('confirmHeaderWrap');
+      const feedback = document.getElementById('reviewFeedback');
+      const reviewPanel = document.getElementById('reviewPanel');
+      const receiptPanel = document.getElementById('receiptPanel');
+      const btnConfirmBooking = document.getElementById('btnConfirmBooking');
+      const btnPrintReceipt = document.getElementById('btnPrintReceipt');
+
+      let menuItems = [];
+      let reservedSlots = [];
+      let isStaticHost = false;
+      let durationMinutes = 60;
+
+      function showError(msg) {
+        feedback.textContent = msg;
+        feedback.className = 'booking-feedback booking-feedback-error no-print';
+        feedback.style.display = 'block';
+        feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function renderSummary() {
+        document.getElementById('sumName').textContent = draft.customer_name;
+        document.getElementById('sumPhone').textContent = draft.phone;
+        document.getElementById('sumDate').textContent = draft.booking_date;
+        document.getElementById('sumTime').textContent = ZB.formatTimeLabel(draft.booking_time);
+        document.getElementById('sumTable').textContent = 'Table ' + draft.table_number + (draft.table_zone ? ' (' + draft.table_zone + ')' : '');
+
+        let cap = (draft.table_seats ? draft.table_seats + ' Seats' : '');
+        if (draft.table_option_name) cap += ' • ' + draft.table_option_name;
+        if (draft.custom_persons) cap += ' (' + draft.custom_persons + ' Custom Persons)';
+        document.getElementById('sumCapacity').textContent = cap;
+
+        const cartSummary = ZB.getCartSummary(draft.cart, menuItems);
+        const container = document.getElementById('sumFoodContainer');
+        if (cartSummary.items.length === 0) {
+          container.innerHTML = '<span class="receipt-table-only-pill">Table Reservation Only</span>';
+        } else {
+          let html = '<div class="summary-food-table">';
+          cartSummary.items.forEach(function (fi) {
+            html +=
+              '<div class="summary-food-row">' +
+                '<span class="sf-name">' + fi.name + ' <small>(' + fi.category + ')</small></span>' +
+                '<span class="sf-qty">x' + fi.quantity + '</span>' +
+                '<span class="sf-price">' + ZB.formatRs(fi.line_total) + '</span>' +
+              '</div>';
+          });
+          html += '</div>';
+          container.innerHTML = html;
+        }
+        document.getElementById('sumFoodTotal').textContent = ZB.formatRs(cartSummary.total);
+      }
+
+      function showFinalReceipt(booking) {
+        feedback.style.display = 'none';
+        confirmHeaderWrap.style.display = 'none';
+        reviewPanel.style.display = 'none';
+        receiptPanel.style.display = 'block';
+
+        document.getElementById('recCode').textContent = booking.booking_code || '';
+        document.getElementById('recName').textContent = booking.customer_name || '';
+        document.getElementById('recPhone').textContent = booking.phone || '';
+        document.getElementById('recTable').textContent = 'Table ' + booking.table_number;
+        document.getElementById('recCapacity').textContent = (booking.table_seats || draft.table_seats || '') + ' Seats';
+        document.getElementById('recDate').textContent = booking.booking_date || '';
+        document.getElementById('recTime').textContent = ZB.formatTimeLabel(booking.booking_time || '');
+        document.getElementById('recBookedAt').textContent = booking.created_at || new Date().toLocaleString();
+
+        const recFoodBody = document.getElementById('recFoodBody');
+        const recTotalRow = document.getElementById('recTotalRow');
+        const recTotalAmount = document.getElementById('recTotalAmount');
+
+        if (Array.isArray(booking.food_items) && booking.food_items.length > 0) {
+          let html = '<div class="summary-food-table">';
+          booking.food_items.forEach(function (fi) {
+            html +=
+              '<div class="summary-food-row">' +
+                '<span class="sf-name">' + (fi.item_name || fi.name) + '</span>' +
+                '<span class="sf-qty">x' + fi.quantity + '</span>' +
+                '<span class="sf-price">' + ZB.formatRs(fi.subtotal || fi.line_total) + '</span>' +
+              '</div>';
+          });
+          html += '</div>';
+          recFoodBody.innerHTML = html;
+          recTotalAmount.textContent = ZB.formatRs(booking.food_total || 0);
+          recTotalRow.style.display = 'flex';
+        } else {
+          recFoodBody.innerHTML = '<div style="text-align:center; padding: 6px 0;"><span class="receipt-table-only-pill">Table Reservation Only</span></div>';
+          recTotalRow.style.display = 'none';
+        }
+
+        try {
+          sessionStorage.setItem('zaika_last_booking', JSON.stringify({
+            booking_code: booking.booking_code,
+            customer_name: booking.customer_name,
+            phone: booking.phone
+          }));
+        } catch (e) {}
+
+        ZB.clearDraft();
+        ZB.updateHeaderCartBadge({});
+        receiptPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      btnPrintReceipt.addEventListener('click', function () {
+        window.print();
+      });
+
+      function handleStaticConfirm() {
+        if (ZB.isTableReservedForSlot(reservedSlots, draft.table_number, draft.booking_date, draft.booking_time, durationMinutes)) {
+          showError(ZB.SLOT_WARNING_TEXT);
+          return;
+        }
+        const cartSummary = ZB.getCartSummary(draft.cart, menuItems);
+        const code = 'ZAIKA-' + draft.booking_date.replace(/-/g, '') + '-' + String(Math.floor(1000 + Math.random() * 9000));
+        const bookingObj = {
+          booking_code: code,
+          customer_name: draft.customer_name,
+          phone: draft.phone.replace(/\D+/g, ''),
+          table_number: draft.table_number,
+          table_seats: draft.table_seats,
+          booking_date: draft.booking_date,
+          booking_time: draft.booking_time,
+          food_items: cartSummary.items.map(function (i) {
+            return { item_name: i.name, quantity: i.quantity, subtotal: i.line_total };
+          }),
+          food_total: cartSummary.total,
+          created_at: new Date().toLocaleString()
+        };
+
+        reservedSlots.push({
+          table_number: draft.table_number,
+          table_option_id: draft.table_option_id || 1,
+          booking_date: draft.booking_date,
+          booking_time: draft.booking_time,
+          status: 'Reserved'
+        });
+        try {
+          const prev = JSON.parse(localStorage.getItem(ZB.STATIC_BOOKINGS_KEY) || '[]');
+          prev.push(bookingObj);
+          localStorage.setItem(ZB.STATIC_BOOKINGS_KEY, JSON.stringify(prev));
+          localStorage.setItem(ZB.STATIC_SLOTS_KEY, JSON.stringify(reservedSlots));
+        } catch (e) {}
+
+        showFinalReceipt(bookingObj);
+      }
+
+      btnConfirmBooking.addEventListener('click', async function () {
+        feedback.style.display = 'none';
+
+        if (isStaticHost) {
+          handleStaticConfirm();
+          return;
+        }
+
+        const cartSummary = ZB.getCartSummary(draft.cart, menuItems);
+        const formData = new FormData();
+        formData.append('customer_name', draft.customer_name);
+        formData.append('phone', draft.phone);
+        formData.append('booking_date', draft.booking_date);
+        formData.append('booking_time', draft.booking_time);
+        formData.append('table_number', String(draft.table_number));
+        formData.append('table_option_id', String(draft.table_option_id || ''));
+        formData.append('custom_persons', String(draft.custom_persons || ''));
+        formData.append('food_items', JSON.stringify(
+          cartSummary.items.map(function (i) { return { id: i.id, quantity: i.quantity }; })
+        ));
+
+        btnConfirmBooking.disabled = true;
+
+        try {
+          const res = await fetch('book_table.php', {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin'
+          });
+          const contentType = res.headers.get('content-type') || '';
+          if (contentType.indexOf('application/json') === -1) {
+            isStaticHost = true;
+            btnConfirmBooking.disabled = false;
+            handleStaticConfirm();
+            return;
+          }
+
+          const data = await res.json();
+          btnConfirmBooking.disabled = false;
+
+          if (data.success && data.booking) {
+            showFinalReceipt(data.booking);
+          } else {
+            showError(data.message || 'Unable to confirm your booking. Please try again.');
+          }
+        } catch (err) {
+          btnConfirmBooking.disabled = false;
+          showError('Network error. Please make sure the server is running and try again.');
+        }
+      });
+
+      async function init() {
+        const data = await ZB.fetchBookingSystemData();
+        menuItems = data.menu_items;
+        reservedSlots = data.reserved_slots;
+        isStaticHost = data.isStaticHost;
+        durationMinutes = data.settings.booking_duration_minutes || 60;
+        renderSummary();
+      }
+
+      init();
+    })();
+  </script>
+
+</body>
+</html>

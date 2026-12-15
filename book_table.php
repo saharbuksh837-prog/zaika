@@ -1,7 +1,8 @@
 <?php
 /**
- * ZAIKA Restaurant - Book a Table Backend Endpoint
- * Handles table verification, duplicate/5-hour booking prevention, and backend rate limiting.
+ * ZAIKA Restaurant - Secure Table Booking & Food Pre-Order Backend Endpoint
+ * Connected directly to zaikaa_db: restaurant_tables, table_options, menu_items,
+ * booking_sessions, bookings, reserved_slots, booking_food_items, booking_settings.
  */
 
 declare(strict_types=1);
@@ -11,285 +12,397 @@ require_once __DIR__ . '/db_config.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendJsonResponse([
         'success' => false,
-        'blocked' => false,
         'message' => 'Invalid request method. Please submit the booking form.',
     ], 405);
 }
 
-$sessionId = startSecureSession();
 $ip = getClientIp();
 
-$fullName = trim((string) ($_POST['full_name'] ?? ''));
-$rawPhone = trim((string) ($_POST['phone_number'] ?? ''));
+$customerName = trim((string) ($_POST['customer_name'] ?? ''));
+$rawPhone = trim((string) ($_POST['phone'] ?? ''));
 $normalizedPhone = normalizePhone($rawPhone);
-$date = trim((string) ($_POST['date'] ?? ''));
-$time = trim((string) ($_POST['time'] ?? ''));
-$guests = trim((string) ($_POST['guests'] ?? ''));
-$tableId = isset($_POST['table_id']) ? (int) $_POST['table_id'] : 0;
+$bookingDate = trim((string) ($_POST['booking_date'] ?? ''));
+$bookingTimeRaw = trim((string) ($_POST['booking_time'] ?? ''));
+$tableNumber = isset($_POST['table_number']) ? (int) $_POST['table_number'] : 0;
+$tableOptionId = isset($_POST['table_option_id']) ? (int) $_POST['table_option_id'] : 0;
+$customPersonsRaw = trim((string) ($_POST['custom_persons'] ?? ''));
+$foodItemsJson = trim((string) ($_POST['food_items'] ?? '[]'));
 
 try {
     $pdo = getDbConnection();
 
-    // STEP 1: Check active blocks (auto-unblocks expired timeouts automatically)
-    $activeBlock = getActiveBlockStatus($pdo, $ip, $sessionId, $normalizedPhone);
-    if ($activeBlock['blocked']) {
+    // 1. Hourly session management (auto-expires >60m sessions; preserves existing bookings)
+    $sessionInfo = ensureActiveBookingSession($pdo, $ip);
+    $activeSessionId = $sessionInfo['session_id'];
+
+    // 2. Load settings from booking_settings
+    $settings = getBookingSettings($pdo);
+    $maxPartySize = max(1, (int) ($settings['max_party_size'] ?? 50));
+    $advanceDays = max(1, (int) ($settings['advance_booking_days'] ?? 30));
+    $durationMinutes = max(15, (int) ($settings['booking_duration_minutes'] ?? 60));
+    $validSlots = generateTimeSlots($settings);
+    $validTimeValues = array_column($validSlots, 'value');
+
+    // 3. Validate customer full name & phone number
+    if ($customerName === '' || mb_strlen($customerName) < 2 || mb_strlen($customerName) > 150) {
         sendJsonResponse([
             'success' => false,
-            'blocked' => true,
-            'remaining_seconds' => $activeBlock['remaining_seconds'],
-            'message' => $activeBlock['message'],
-        ], 429);
-    }
-
-    // STEP 2: Check duplicate / active booking / 5-hour window (excluding cancelled bookings)
-    if (strlen($normalizedPhone) >= 7) {
-        $dupStmt = $pdo->prepare(
-            "SELECT u.id, u.table_id, u.status, u.ipaddress, t.table_number,
-                    TIMESTAMPDIFF(MINUTE, NOW(), DATE_ADD(u.created_at, INTERVAL :cooldown HOUR)) AS mins_left
-             FROM user_input u
-             LEFT JOIN tables t ON t.id = u.table_id
-             WHERE u.status != 'cancelled'
-               AND (
-                     (
-                       REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
-                       AND u.status = 'active'
-                     )
-                  OR (
-                       REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
-                       AND u.ipaddress = :ip
-                       AND u.created_at >= DATE_SUB(NOW(), INTERVAL :cooldown2 HOUR)
-                     )
-                   )
-             ORDER BY u.id DESC
-             LIMIT 1"
-        );
-        $dupStmt->bindValue(':cooldown', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
-        $dupStmt->bindValue(':phone1', $normalizedPhone, PDO::PARAM_STR);
-        $dupStmt->bindValue(':phone2', $normalizedPhone, PDO::PARAM_STR);
-        $dupStmt->bindValue(':ip', $ip, PDO::PARAM_STR);
-        $dupStmt->bindValue(':cooldown2', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
-        $dupStmt->execute();
-        $existingBooking = $dupStmt->fetch();
-
-        if ($existingBooking) {
-            // Track repeated wrong/duplicate attempts for this phone number (5 in 1 min -> 30s block)
-            $dupRate = recordBookingAttempt($pdo, $ip, $sessionId, $normalizedPhone, true);
-            if ($dupRate['blocked']) {
-                sendJsonResponse([
-                    'success' => false,
-                    'blocked' => true,
-                    'remaining_seconds' => $dupRate['remaining_seconds'],
-                    'message' => $dupRate['message'],
-                ], 429);
-            }
-
-            sendJsonResponse([
-                'success' => false,
-                'blocked' => false,
-                'already_booked' => true,
-                'message' => 'You have already booked a table using this phone number.',
-                'button_message' => 'You have already booked a table using this phone number.',
-            ], 409);
-        }
-    }
-
-    // STEP 3: General rate limiting (5 clicks in 1 min -> 1 min block; repeat -> 10 min block)
-    $generalRate = recordBookingAttempt($pdo, $ip, $sessionId, '', false);
-    if ($generalRate['blocked']) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => true,
-            'remaining_seconds' => $generalRate['remaining_seconds'],
-            'message' => $generalRate['message'],
-        ], 429);
-    }
-
-    // STEP 4: Backend validation of all booking form fields
-    if ($fullName === '' || mb_strlen($fullName) < 2 || mb_strlen($fullName) > 255) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => false,
-            'message' => 'Please enter your full name (at least 2 characters).',
+            'message' => 'Please enter your full name (2 to 150 characters).',
         ], 400);
     }
 
     if ($normalizedPhone === '' || strlen($normalizedPhone) < 7 || strlen($normalizedPhone) > 15) {
         sendJsonResponse([
             'success' => false,
-            'blocked' => false,
             'message' => 'Please enter a valid phone number (7 to 15 digits).',
         ], 400);
     }
 
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+    // 4. Validate booking date
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $bookingDate)) {
         sendJsonResponse([
             'success' => false,
-            'blocked' => false,
-            'message' => 'Please select a valid reservation date.',
+            'message' => 'Please select a valid booking date.',
         ], 400);
     }
 
-    $todayRow = $pdo->query("SELECT CURDATE() AS today")->fetch();
-    $todayStr = $todayRow ? (string) $todayRow['today'] : date('Y-m-d');
-    if ($date < $todayStr) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => false,
-            'message' => 'Reservation date cannot be in the past.',
-        ], 400);
-    }
-
-    if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $time)) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => false,
-            'message' => 'Please select a valid reservation time.',
-        ], 400);
-    }
-
-    if ($guests === '' || mb_strlen($guests) > 50) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => false,
-            'message' => 'Please select the number of guests.',
-        ], 400);
-    }
-
-    if ($tableId <= 0) {
-        sendJsonResponse([
-            'success' => false,
-            'blocked' => false,
-            'message' => 'Please select an available table.',
-        ], 400);
-    }
-
-    // STEP 5: Atomic transaction to prevent double booking & concurrent bot inserts
-    $pdo->beginTransaction();
-
-    // Re-check duplicate booking inside transaction (5-hour window, excluding cancelled)
-    $recheckStmt = $pdo->prepare(
-        "SELECT u.id, t.table_number
-         FROM user_input u
-         LEFT JOIN tables t ON t.id = u.table_id
-         WHERE u.status != 'cancelled'
-           AND (
-                 (
-                   REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone1
-                   AND u.status = 'active'
-                 )
-              OR (
-                   REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone2
-                   AND u.ipaddress = :ip
-                   AND u.created_at >= DATE_SUB(NOW(), INTERVAL :cooldown HOUR)
-                 )
-               )
-         LIMIT 1
-         FOR UPDATE"
+    $dateBoundsStmt = $pdo->prepare(
+        "SELECT CURDATE() AS today, DATE_ADD(CURDATE(), INTERVAL :days DAY) AS max_date"
     );
-    $recheckStmt->bindValue(':phone1', $normalizedPhone, PDO::PARAM_STR);
-    $recheckStmt->bindValue(':phone2', $normalizedPhone, PDO::PARAM_STR);
-    $recheckStmt->bindValue(':ip', $ip, PDO::PARAM_STR);
-    $recheckStmt->bindValue(':cooldown', BOOKING_COOLDOWN_HOURS, PDO::PARAM_INT);
-    $recheckStmt->execute();
-    $concurrentDup = $recheckStmt->fetch();
+    $dateBoundsStmt->bindValue(':days', $advanceDays, PDO::PARAM_INT);
+    $dateBoundsStmt->execute();
+    $bounds = $dateBoundsStmt->fetch();
+    $todayStr = $bounds ? (string) $bounds['today'] : date('Y-m-d');
+    $maxDateStr = $bounds ? (string) $bounds['max_date'] : date('Y-m-d', strtotime("+{$advanceDays} days"));
 
-    if ($concurrentDup) {
-        $pdo->rollBack();
+    if ($bookingDate < $todayStr) {
         sendJsonResponse([
             'success' => false,
-            'blocked' => false,
-            'already_booked' => true,
-            'message' => 'You have already booked a table using this phone number.',
-            'button_message' => 'You have already booked a table using this phone number.',
-        ], 409);
+            'message' => 'Booking date cannot be in the past.',
+        ], 400);
     }
 
-    // Lock the requested table row
-    $tableStmt = $pdo->prepare(
-        "SELECT id, table_number, seats, status
-         FROM tables
-         WHERE id = :table_id
-         FOR UPDATE"
-    );
-    $tableStmt->execute([':table_id' => $tableId]);
-    $table = $tableStmt->fetch();
-
-    if (!$table) {
-        $pdo->rollBack();
+    if ($bookingDate > $maxDateStr) {
         sendJsonResponse([
             'success' => false,
-            'blocked' => false,
-            'message' => 'The selected table does not exist. Please choose a valid table.',
+            'message' => "Bookings can only be made up to {$advanceDays} days in advance.",
+        ], 400);
+    }
+
+    // 5. Validate booking time
+    if (!preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $bookingTimeRaw)) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Please select a valid booking time slot.',
+        ], 400);
+    }
+
+    $bookingTime = strlen($bookingTimeRaw) === 5 ? ($bookingTimeRaw . ':00') : $bookingTimeRaw;
+    if (!in_array($bookingTime, $validTimeValues, true)) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => "Please select an available time slot between {$settings['opening_hour']} and {$settings['closing_hour']}.",
+        ], 400);
+    }
+
+    // 6. Validate individual table directly against restaurant_tables
+    if ($tableNumber < 1 || $tableNumber > 10) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Please select an available table (Table 1 to Table 10).',
+        ], 400);
+    }
+
+    $tblStmt = $pdo->prepare(
+        "SELECT id, table_number, seating_capacity, zone
+         FROM restaurant_tables
+         WHERE table_number = :num AND status = 1
+         LIMIT 1"
+    );
+    $tblStmt->execute([':num' => $tableNumber]);
+    $selectedTable = $tblStmt->fetch();
+
+    if (!$selectedTable) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Selected restaurant table is invalid or inactive.',
         ], 404);
     }
 
-    if (strtolower((string) $table['status']) !== 'available') {
+    $restaurantTableId = (int) $selectedTable['id'];
+    $tableCapacity = (int) $selectedTable['seating_capacity'];
+
+    // 7. Validate table_option_id (auto-match by capacity if omitted)
+    if ($tableOptionId <= 0) {
+        $mapOpt = $pdo->prepare(
+            "SELECT id FROM table_options WHERE status = 1 AND seats >= :seats ORDER BY seats ASC, id ASC LIMIT 1"
+        );
+        $mapOpt->execute([':seats' => $tableCapacity]);
+        $mapped = $mapOpt->fetch();
+        $tableOptionId = $mapped ? (int) $mapped['id'] : 1;
+    }
+
+    $optStmt = $pdo->prepare(
+        "SELECT id, table_name, seats, table_count, is_custom, status
+         FROM table_options
+         WHERE id = :id AND status = 1
+         LIMIT 1"
+    );
+    $optStmt->execute([':id' => $tableOptionId]);
+    $tableOption = $optStmt->fetch();
+
+    if (!$tableOption) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Selected table category is invalid.',
+        ], 400);
+    }
+
+    $isCustom = ((int) $tableOption['is_custom']) === 1;
+    $customPersons = null;
+    if ($isCustom) {
+        if ($customPersonsRaw === '' || !ctype_digit($customPersonsRaw) || (int) $customPersonsRaw < 1 || (int) $customPersonsRaw > $maxPartySize) {
+            sendJsonResponse([
+                'success' => false,
+                'message' => "Please enter the number of persons for Customize for Party (1 to {$maxPartySize}).",
+            ], 400);
+        }
+        $customPersons = (int) $customPersonsRaw;
+    }
+
+    // 8. Validate optional food items directly against menu_items table in zaikaa_db
+    $validatedFoodItems = [];
+    $foodTotal = 0.0;
+
+    if ($foodItemsJson !== '' && $foodItemsJson !== '[]') {
+        $decoded = json_decode($foodItemsJson, true);
+        if (!is_array($decoded)) {
+            sendJsonResponse([
+                'success' => false,
+                'message' => 'Invalid food menu selection payload.',
+            ], 400);
+        }
+
+        $qtyById = [];
+        foreach ($decoded as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $itemId = isset($entry['id']) ? (int) $entry['id'] : 0;
+            $qty = isset($entry['quantity']) ? (int) $entry['quantity'] : 0;
+            if ($itemId <= 0 || $qty <= 0) {
+                continue;
+            }
+            $qtyById[$itemId] = min(20, ($qtyById[$itemId] ?? 0) + $qty);
+        }
+
+        if (!empty($qtyById)) {
+            $ids = array_keys($qtyById);
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $menuStmt = $pdo->prepare(
+                "SELECT id, name, category, price
+                 FROM menu_items
+                 WHERE is_available = 1 AND id IN ({$placeholders})"
+            );
+            $menuStmt->execute($ids);
+            $dbMenuById = [];
+            foreach ($menuStmt->fetchAll() as $row) {
+                $dbMenuById[(int) $row['id']] = $row;
+            }
+
+            foreach ($qtyById as $itemId => $qty) {
+                if (!isset($dbMenuById[$itemId])) {
+                    sendJsonResponse([
+                        'success' => false,
+                        'message' => 'One of the selected menu items is currently unavailable.',
+                    ], 400);
+                }
+                $row = $dbMenuById[$itemId];
+                $unitPrice = (float) $row['price'];
+                $subtotal = $unitPrice * $qty;
+                $foodTotal += $subtotal;
+                $validatedFoodItems[] = [
+                    'menu_item_id' => $itemId,
+                    'item_name' => (string) $row['name'],
+                    'category' => (string) $row['category'],
+                    'unit_price' => $unitPrice,
+                    'quantity' => $qty,
+                    'subtotal' => $subtotal,
+                    'line_total' => $subtotal,
+                ];
+            }
+        }
+    }
+
+    // 9. Atomic transaction: verify IP address & overlapping table slot before saving
+    $pdo->beginTransaction();
+
+    // 9a. Block duplicate IP reservations
+    $ipCheck = $pdo->prepare(
+        "SELECT id, booking_code, booking_date, booking_time
+         FROM bookings
+         WHERE ip_address = :ip
+           AND status NOT IN ('Cancelled', 'cancelled')
+         LIMIT 1
+         FOR UPDATE"
+    );
+    $ipCheck->execute([':ip' => $ip]);
+    $existingIp = $ipCheck->fetch();
+
+    if ($existingIp) {
         $pdo->rollBack();
         sendJsonResponse([
             'success' => false,
-            'blocked' => false,
-            'message' => 'Table ' . (int) $table['table_number'] . ' is already booked. Please choose another available table.',
+            'duplicate_ip' => true,
+            'existing_booking_code' => (string) $existingIp['booking_code'],
+            'message' => 'A booking has already been made from your IP address (' . $existingIp['booking_code'] . '). Duplicate reservations from the same IP address are not allowed.',
         ], 409);
     }
 
-    // Mark table as Booked
-    $updTable = $pdo->prepare("UPDATE tables SET status = 'Booked' WHERE id = :table_id");
-    $updTable->execute([':table_id' => $tableId]);
-
-    // Insert booking into user_input
-    $insBooking = $pdo->prepare(
-        "INSERT INTO user_input
-         (table_id, full_name, phone_number, date, time, guests, session_id, ipaddress, status, created_at)
-         VALUES (:table_id, :full_name, :phone_number, :date, :time, :guests, :session_id, :ipaddress, 'active', NOW())"
+    // 9b. Block already reserved table for same or overlapping time window
+    $slotCheck = $pdo->prepare(
+        "SELECT id, booking_time
+         FROM reserved_slots
+         WHERE table_number = :tnum
+           AND booking_date = :bdate
+           AND status = 'Reserved'
+           AND ABS(TIMESTAMPDIFF(MINUTE, booking_time, :btime)) < :dur
+         LIMIT 1
+         FOR UPDATE"
     );
-    $insBooking->execute([
-        ':table_id' => $tableId,
-        ':full_name' => $fullName,
-        ':phone_number' => $normalizedPhone,
-        ':date' => $date,
-        ':time' => $time,
-        ':guests' => $guests,
-        ':session_id' => $sessionId,
-        ':ipaddress' => $ip,
-    ]);
+    $slotCheck->bindValue(':tnum', $tableNumber, PDO::PARAM_INT);
+    $slotCheck->bindValue(':bdate', $bookingDate, PDO::PARAM_STR);
+    $slotCheck->bindValue(':btime', $bookingTime, PDO::PARAM_STR);
+    $slotCheck->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $slotCheck->execute();
+
+    if ($slotCheck->fetch()) {
+        $pdo->rollBack();
+        sendJsonResponse([
+            'success' => false,
+            'slot_unavailable' => true,
+            'message' => 'Please select another date or time for booking this table.',
+        ], 409);
+    }
+
+    // 9c. Insert into bookings
+    $bookingCode = generateUniqueBookingCode($pdo);
+    $insBooking = $pdo->prepare(
+        "INSERT INTO bookings
+         (booking_code, customer_name, phone, ip_address, table_option_id, restaurant_table_id, table_number, custom_persons, booking_date, booking_time, food_total, status, session_id, created_at, updated_at)
+         VALUES
+         (:code, :name, :phone, :ip, :tid, :rtid, :tnum, :custom_persons, :bdate, :btime, :food_total, 'Confirmed', :sid, NOW(), NOW())"
+    );
+    $insBooking->bindValue(':code', $bookingCode, PDO::PARAM_STR);
+    $insBooking->bindValue(':name', $customerName, PDO::PARAM_STR);
+    $insBooking->bindValue(':phone', $normalizedPhone, PDO::PARAM_STR);
+    $insBooking->bindValue(':ip', $ip, PDO::PARAM_STR);
+    $insBooking->bindValue(':tid', $tableOptionId, PDO::PARAM_INT);
+    $insBooking->bindValue(':rtid', $restaurantTableId, PDO::PARAM_INT);
+    $insBooking->bindValue(':tnum', $tableNumber, PDO::PARAM_INT);
+    if ($customPersons === null) {
+        $insBooking->bindValue(':custom_persons', null, PDO::PARAM_NULL);
+    } else {
+        $insBooking->bindValue(':custom_persons', $customPersons, PDO::PARAM_INT);
+    }
+    $insBooking->bindValue(':bdate', $bookingDate, PDO::PARAM_STR);
+    $insBooking->bindValue(':btime', $bookingTime, PDO::PARAM_STR);
+    $insBooking->bindValue(':food_total', number_format($foodTotal, 2, '.', ''), PDO::PARAM_STR);
+    $insBooking->bindValue(':sid', $activeSessionId, PDO::PARAM_STR);
+    $insBooking->execute();
 
     $bookingId = (int) $pdo->lastInsertId();
-    $nowRow = $pdo->query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS booked_at")->fetch();
-    $bookedAt = $nowRow ? (string) $nowRow['booked_at'] : date('Y-m-d H:i:s');
+
+    // 9d. Insert into reserved_slots (linked to bookings, table_options, and restaurant_tables)
+    $insSlot = $pdo->prepare(
+        "INSERT INTO reserved_slots
+         (booking_id, booking_date, booking_time, table_option_id, restaurant_table_id, table_number, reserved_count, status, created_at)
+         VALUES
+         (:bid, :bdate, :btime, :tid, :rtid, :tnum, :rcount, 'Reserved', NOW())"
+    );
+    $insSlot->execute([
+        ':bid' => $bookingId,
+        ':bdate' => $bookingDate,
+        ':btime' => $bookingTime,
+        ':tid' => $tableOptionId,
+        ':rtid' => $restaurantTableId,
+        ':tnum' => $tableNumber,
+        ':rcount' => (int) $tableOption['table_count'],
+    ]);
+
+    // 9d-2. Sync restaurant_tables.booking_status -> BOOKED in database
+    syncRestaurantTableStatus($pdo, $tableNumber);
+
+    // 9e. Insert selected food items into booking_food_items (linked to bookings and menu_items)
+    if (!empty($validatedFoodItems)) {
+        $insFood = $pdo->prepare(
+            "INSERT INTO booking_food_items
+             (booking_id, menu_item_id, item_name, category, unit_price, quantity, subtotal, created_at)
+             VALUES
+             (:bid, :mid, :name, :cat, :price, :qty, :subtotal, NOW())"
+        );
+        foreach ($validatedFoodItems as $fi) {
+            $insFood->execute([
+                ':bid' => $bookingId,
+                ':mid' => $fi['menu_item_id'],
+                ':name' => $fi['item_name'],
+                ':cat' => $fi['category'],
+                ':price' => number_format($fi['unit_price'], 2, '.', ''),
+                ':qty' => $fi['quantity'],
+                ':subtotal' => number_format($fi['subtotal'], 2, '.', ''),
+            ]);
+        }
+    }
+
+    $nowRow = $pdo->query("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS created_at")->fetch();
+    $createdAt = $nowRow ? (string) $nowRow['created_at'] : date('Y-m-d H:i:s');
+
     $pdo->commit();
-
-    $_SESSION['active_booking_id'] = $bookingId;
-
-    $tableNumber = (int) $table['table_number'];
-    $seats = (int) $table['seats'];
-    $referenceCode = 'ZAIKA-' . str_pad((string) $bookingId, 4, '0', STR_PAD_LEFT);
 
     sendJsonResponse([
         'success' => true,
-        'blocked' => false,
-        'message' => "Booking confirmed! Table {$tableNumber} ({$seats} Seats) has been reserved for {$fullName} on {$date} at {$time} ({$guests}).",
+        'message' => 'Thank you for booking! Please save or print your confirmation.',
         'booking' => [
             'id' => $bookingId,
-            'reference_code' => $referenceCode,
-            'table_id' => $tableId,
+            'booking_code' => $bookingCode,
+            'customer_name' => $customerName,
+            'phone' => $normalizedPhone,
+            'restaurant_table_id' => $restaurantTableId,
             'table_number' => $tableNumber,
-            'seats' => $seats,
-            'full_name' => $fullName,
-            'phone_number' => $normalizedPhone,
-            'date' => $date,
-            'time' => $time,
-            'guests' => $guests,
-            'status' => 'active',
-            'booked_at' => $bookedAt,
+            'table_seats' => $tableCapacity,
+            'table_zone' => (string) $selectedTable['zone'],
+            'table_option_id' => $tableOptionId,
+            'table_option_name' => (string) $tableOption['table_name'],
+            'custom_persons' => $customPersons,
+            'booking_date' => $bookingDate,
+            'booking_time' => $bookingTime,
+            'food_items' => $validatedFoodItems,
+            'food_total' => $foodTotal,
+            'status' => 'Confirmed',
+            'created_at' => $createdAt,
         ],
     ], 200);
+} catch (PDOException $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    if ($e->getCode() === '23000') {
+        sendJsonResponse([
+            'success' => false,
+            'slot_unavailable' => true,
+            'message' => 'Please select another date or time for booking this table.',
+        ], 409);
+    }
+    sendJsonResponse([
+        'success' => false,
+        'message' => 'A database error occurred while saving your booking. Please try again.',
+    ], 500);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     sendJsonResponse([
         'success' => false,
-        'blocked' => false,
         'message' => 'A server error occurred while processing your booking. Please try again.',
     ], 500);
 }

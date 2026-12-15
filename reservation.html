@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Table Reservation - ZAIKA Restaurant</title>
+  <title>Book Your Table - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
-<body>
+<body class="booking-theme-page zaikaa-booking-page">
 
   <!-- HEADER -->
   <header class="site-header">
@@ -16,7 +16,6 @@
       <span class="logo-subtitle">Taste of Karachi</span>
     </a>
 
-    <!-- Pure CSS Hamburger Toggle -->
     <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
     <label for="nav-toggle" class="mobile-toggle" aria-label="Toggle Navigation">
       <i class="fa-solid fa-bars"></i>
@@ -32,169 +31,108 @@
         <a href="contact.html" class="nav-link">Contact Us</a>
       </nav>
 
-      <!-- Cart Icon Option (Display Only) -->
-      <a href="menu.html" class="cart-button" title="Shopping Cart">
+      <a href="select-menu.html" class="cart-button" title="Your Selected Food">
         <i class="fa-solid fa-cart-shopping"></i>
-        <span class="cart-badge">0</span>
+        <span id="headerCartBadge" class="cart-badge">0</span>
       </a>
 
-      <a href="reservation.html" class="btn-book-header">Book A Table</a>
+      <a href="reservation.html" class="btn-book-header">Book Table</a>
     </div>
   </header>
 
-  <!-- RESERVATION HERO SECTION & FORM -->
-  <section class="reservation-hero-banner">
-    <h1 class="reservation-heading">Table Book Karein</h1>
-    <p class="reservation-desc">Apne family aur doston ke saath Zaika mein ek yaadgar dinner ka maza uthayein. Aaj hi apni table reserve karein.</p>
+  <!-- BOOK TABLE SECTION -->
+  <section class="zaikaa-section">
+    <div class="zaikaa-container-narrow">
+      <h1 class="zaikaa-main-heading">Book Your Table</h1>
+      <p class="zaikaa-main-desc">Reserve your favorite table at Zaikaa Restaurant and enjoy delicious food with your family and friends.</p>
 
-    <!-- RESERVATION FORM CARD -->
-    <div class="reservation-card">
-
-      <!-- RATE LIMIT BLOCK BANNER (SHOWN ABOVE THE FORM) -->
-      <div id="rateLimitBanner" class="rate-limit-banner" role="alert" style="display: none;">
-        <div class="rate-limit-banner-content">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <div>
-            <p id="rateLimitMessage" class="rate-limit-message"></p>
-            <p id="rateLimitCountdown" class="rate-limit-countdown"></p>
-          </div>
+      <!-- PROGRESS BAR -->
+      <div class="wizard-stepper" aria-label="Booking Progress">
+        <div class="wizard-step-item active">
+          <span class="wizard-step-circle">1</span>
+          <span class="wizard-step-label">Your Info</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">2</span>
+          <span class="wizard-step-label">Choose Table</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">3</span>
+          <span class="wizard-step-label">Food Menu</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">4</span>
+          <span class="wizard-step-label">Confirm</span>
         </div>
       </div>
 
-      <!-- BOOKING FEEDBACK BANNER -->
-      <div id="bookingFeedback" class="booking-feedback" role="status" style="display: none;"></div>
+      <!-- CUSTOMER INFORMATION FORM CARD -->
+      <div class="zaikaa-white-card">
+        <h2 class="zaikaa-card-heading">Enter Your Information</h2>
 
-      <form id="bookingForm" action="book_table.php" method="POST" novalidate>
-        <div class="reservation-form-group">
-          <label for="resName" class="reservation-label">Full Name</label>
-          <input type="text" id="resName" name="full_name" class="reservation-input" placeholder="e.g. Muhammad Ali" required>
-        </div>
+        <div id="step1Feedback" class="booking-feedback" role="alert" style="display: none;"></div>
 
-        <div class="reservation-form-group">
-          <label for="resPhone" class="reservation-label">Phone Number</label>
-          <input type="tel" id="resPhone" name="phone_number" class="reservation-input" placeholder="e.g. 0300-1234567" required>
-        </div>
+        <form id="step1Form" novalidate>
+          <div class="reservation-form-group">
+            <label for="resName" class="reservation-label">Full Name *</label>
+            <input type="text" id="resName" class="reservation-input" placeholder="Enter Your Full Name" required>
+          </div>
 
-        <div class="reservation-form-group">
-          <label for="resDate" class="reservation-label">Select Date</label>
-          <input type="date" id="resDate" name="date" class="reservation-input" required>
-        </div>
+          <div class="reservation-form-group">
+            <label for="resPhone" class="reservation-label">Phone Number *</label>
+            <input type="tel" id="resPhone" class="reservation-input" placeholder="Enter Your Phone Number" required>
+          </div>
 
-        <div class="reservation-form-group">
-          <label for="resTime" class="reservation-label">Select Time</label>
-          <input type="time" id="resTime" name="time" class="reservation-input" required>
-        </div>
-
-        <div class="reservation-form-group">
-          <label for="resGuests" class="reservation-label">Number of Guests</label>
-          <select id="resGuests" name="guests" class="reservation-input" required>
-            <option value="" disabled selected>Choose number of guests</option>
-            <option value="1 Person">1 Person</option>
-            <option value="2 People">2 People (Couple)</option>
-            <option value="3-4 People">3 - 4 People</option>
-            <option value="5-6 People">5 - 6 People</option>
-            <option value="7-8 People">7 - 8 People (Family)</option>
-            <option value="10+ People">10+ People (Large Gathering)</option>
-          </select>
-        </div>
-
-        <div class="reservation-form-group">
-          <label for="resTable" class="reservation-label">Select Table</label>
-          <select id="resTable" name="table_id" class="reservation-input" required>
-            <option value="" disabled selected>Loading tables...</option>
-          </select>
-
-          <div class="tables-floorplan">
-            <div class="floorplan-header">
-              <div class="floorplan-title-wrap">
-                <span class="floorplan-title">Select Your Table</span>
-                <span class="floorplan-subtitle">Click an available round table to choose</span>
-              </div>
-              <div class="floorplan-legend">
-                <span class="legend-item"><span class="legend-dot legend-dot-available"></span>Available</span>
-                <span class="legend-item"><span class="legend-dot legend-dot-selected"></span>Selected</span>
-                <span class="legend-item"><span class="legend-dot legend-dot-booked"></span>Booked</span>
-              </div>
+          <div class="wizard-form-grid">
+            <div class="reservation-form-group">
+              <label for="resDate" class="reservation-label">Booking Date *</label>
+              <input type="date" id="resDate" class="reservation-input" required>
             </div>
-            <div id="tablesGrid" class="tables-grid"></div>
-          </div>
-        </div>
 
-        <div class="booking-submit-row">
-          <button type="submit" id="btnBookTable" class="btn-confirm-booking">Book a Table</button>
-          <div id="bookingButtonMessage" class="booking-button-message" role="alert" style="display: none;"></div>
-        </div>
-      </form>
+            <div class="reservation-form-group">
+              <label for="resTimeSelect" class="reservation-label">Booking Time *</label>
+              <select id="resTimeSelect" class="reservation-input" required>
+                <option value="" disabled selected>Select Booking Time</option>
+              </select>
+            </div>
+          </div>
 
-      <!-- PRINTABLE BOOKING CONFIRMATION SLIP (REPLACES FORM AFTER BOOKING) -->
-      <div id="bookingSlipCard" class="booking-slip-card" style="display: none;" aria-live="polite">
-        <div class="slip-header">
-          <div class="slip-brand">ZAIKA</div>
-          <div class="slip-tagline">Taste of Karachi &bull; Official Booking Confirmation Slip</div>
-          <span class="slip-status-badge">Confirmed</span>
-        </div>
+          <div class="reservation-form-group">
+            <label for="resTableOption" class="reservation-label">Seating Category (Optional)</label>
+            <select id="resTableOption" class="reservation-input">
+              <option value="">Auto-match with selected table</option>
+            </select>
+          </div>
 
-        <div class="slip-details-grid">
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Booking Reference</span>
-            <span id="slipRef" class="slip-detail-value slip-ref-value"></span>
+          <div id="customPersonsWrap" class="reservation-form-group custom-persons-box" style="display: none;">
+            <label for="resCustomPersons" class="reservation-label">Number of Persons (Customize for Party) *</label>
+            <input type="number" id="resCustomPersons" class="reservation-input" min="1" max="50" placeholder="Enter total guests">
+            <span id="customPersonsHint" class="field-helper-text">Maximum party size: 50 persons.</span>
           </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Guest Name</span>
-            <span id="slipName" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Phone Number</span>
-            <span id="slipPhone" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Assigned Table</span>
-            <span id="slipTable" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Reservation Date</span>
-            <span id="slipDate" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Reservation Time</span>
-            <span id="slipTime" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Number of Guests</span>
-            <span id="slipGuests" class="slip-detail-value"></span>
-          </div>
-          <div class="slip-detail-row">
-            <span class="slip-detail-label">Booked At</span>
-            <span id="slipBookedAt" class="slip-detail-value"></span>
-          </div>
-        </div>
 
-        <div class="slip-footer-note">
-          <p><strong>Address:</strong> Main Tariq Road, Karachi &bull; <strong>Phone:</strong> 021-34567890</p>
-          <p>Need to update or cancel your booking? Use the Booking Request box on our Homepage.</p>
-        </div>
-
-        <div class="slip-actions no-print">
-          <button type="button" id="btnPrintSlip" class="btn-print-slip">
-            <i class="fa-solid fa-print"></i> Print Confirmation Slip
-          </button>
-          <a href="index.html" class="btn-slip-home">Back to Homepage</a>
-        </div>
-        <p class="slip-redirect-hint no-print">You will be automatically redirected to the homepage after printing.</p>
+          <div class="wizard-nav-bar">
+            <a href="index.html" class="btn-zaikaa-outline">
+              <i class="fa-solid fa-arrow-left"></i> Back to Home
+            </a>
+            <button type="submit" id="btnStep1Next" class="btn-zaikaa-gold">
+              Next <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </section>
 
-  <!-- FOOTER SECTION -->
+  <!-- FOOTER -->
   <footer class="site-footer">
     <div class="footer-top">
-      <!-- 1st Column -->
       <div class="footer-col">
         <h3 class="footer-logo">ZAIKA</h3>
         <p class="footer-about-text">Zaika mein hum Karachi ka asli desi zaiqa aap tak pohanchate hain. Fresh ingredients, traditional masalay aur dil se banaya gaya khana hamari pehchan hai.</p>
       </div>
-
-      <!-- 2nd Column -->
       <div class="footer-col">
         <h4 class="footer-col-title">Quick Links</h4>
         <div class="footer-links-list">
@@ -206,523 +144,135 @@
           <a href="contact.html" class="footer-link-item">Contact Us</a>
         </div>
       </div>
-
-      <!-- 3rd Column -->
       <div class="footer-col">
         <h4 class="footer-col-title">Contact Us</h4>
         <div class="footer-contact-details">
-          <div class="footer-contact-line">
-            <i class="fa-solid fa-location-dot"></i>
-            <span>Address: Main Tariq Road, Karachi</span>
-          </div>
-          <div class="footer-contact-line">
-            <i class="fa-solid fa-phone"></i>
-            <span>Phone: 021-34567890</span>
-          </div>
-          <div class="footer-contact-line">
-            <i class="fa-solid fa-envelope"></i>
-            <span>Email: info@zaikarestaurant.com</span>
-          </div>
-          <div class="footer-contact-line">
-            <i class="fa-solid fa-clock"></i>
-            <span>Opening Hours: 12pm - 12am</span>
-          </div>
+          <div class="footer-contact-line"><i class="fa-solid fa-location-dot"></i><span>Address: Main Tariq Road, Karachi</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-phone"></i><span>Phone: 021-34567890</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-envelope"></i><span>Email: info@zaikarestaurant.com</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-clock"></i><span>Opening Hours: 12pm - 12am</span></div>
         </div>
       </div>
     </div>
-
     <div class="footer-bottom">
-      <p class="footer-copyright">© 2026 Zaika Restaurant. All Rights Reserved.</p>
+      <p class="footer-copyright">© 2026 Zaikaa Restaurant. All Rights Reserved.</p>
     </div>
   </footer>
 
+  <script src="booking_flow.js?v=2"></script>
   <script>
     (function () {
-      const bookingForm = document.getElementById('bookingForm');
-      const resTable = document.getElementById('resTable');
+      const ZB = window.ZaikaBooking;
+      const draft = ZB.loadDraft();
+      ZB.updateHeaderCartBadge(draft.cart);
+
+      const form = document.getElementById('step1Form');
+      const feedback = document.getElementById('step1Feedback');
+      const resName = document.getElementById('resName');
+      const resPhone = document.getElementById('resPhone');
       const resDate = document.getElementById('resDate');
-      const tablesGrid = document.getElementById('tablesGrid');
-      const btnBookTable = document.getElementById('btnBookTable');
+      const resTimeSelect = document.getElementById('resTimeSelect');
+      const resTableOption = document.getElementById('resTableOption');
+      const customPersonsWrap = document.getElementById('customPersonsWrap');
+      const resCustomPersons = document.getElementById('resCustomPersons');
+      const customPersonsHint = document.getElementById('customPersonsHint');
 
-      const rateLimitBanner = document.getElementById('rateLimitBanner');
-      const rateLimitMessage = document.getElementById('rateLimitMessage');
-      const rateLimitCountdown = document.getElementById('rateLimitCountdown');
-      const bookingFeedback = document.getElementById('bookingFeedback');
-      const bookingButtonMessage = document.getElementById('bookingButtonMessage');
-      const bookingSlipCard = document.getElementById('bookingSlipCard');
-      const btnPrintSlip = document.getElementById('btnPrintSlip');
+      let tableOptions = [];
+      let maxPartySize = 50;
 
-      const slipRef = document.getElementById('slipRef');
-      const slipName = document.getElementById('slipName');
-      const slipPhone = document.getElementById('slipPhone');
-      const slipTable = document.getElementById('slipTable');
-      const slipDate = document.getElementById('slipDate');
-      const slipTime = document.getElementById('slipTime');
-      const slipGuests = document.getElementById('slipGuests');
-      const slipBookedAt = document.getElementById('slipBookedAt');
-
-      let blockTimerId = null;
-      let remainingSeconds = 0;
-      let isStaticHost = false;
-      let pendingPrintRedirect = false;
-
-      const STATIC_STORAGE_KEY = 'zaika_static_tables_v1';
-      const STATIC_BOOKINGS_KEY = 'zaika_static_bookings_v1';
-      const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
-      const DEFAULT_TABLES = [
-        { id: 1, table_number: 1, seats: 2, status: 'Available' },
-        { id: 2, table_number: 2, seats: 2, status: 'Available' },
-        { id: 3, table_number: 3, seats: 4, status: 'Booked' },
-        { id: 4, table_number: 4, seats: 4, status: 'Available' },
-        { id: 5, table_number: 5, seats: 6, status: 'Available' },
-        { id: 6, table_number: 6, seats: 6, status: 'Available' },
-        { id: 7, table_number: 7, seats: 8, status: 'Available' },
-        { id: 8, table_number: 8, seats: 8, status: 'Available' },
-        { id: 9, table_number: 9, seats: 10, status: 'Available' },
-        { id: 10, table_number: 10, seats: 12, status: 'Available' }
-      ];
-
-      function getStaticTables() {
-        try {
-          const saved = localStorage.getItem(STATIC_STORAGE_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed) && parsed.length === 10) {
-              return parsed;
-            }
-          }
-        } catch (e) {
-          // Ignore storage errors
-        }
-        return DEFAULT_TABLES.map(function (t) { return Object.assign({}, t); });
+      function showError(msg) {
+        feedback.textContent = msg;
+        feedback.className = 'booking-feedback booking-feedback-error';
+        feedback.style.display = 'block';
+        feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
-      function saveStaticTables(tables) {
-        try {
-          localStorage.setItem(STATIC_STORAGE_KEY, JSON.stringify(tables));
-        } catch (e) {
-          // Ignore storage errors
+      function toggleCustomInput() {
+        const opt = tableOptions.find(function (o) { return String(o.id) === String(resTableOption.value); });
+        if (opt && Number(opt.is_custom) === 1) {
+          customPersonsWrap.style.display = 'block';
+          resCustomPersons.required = true;
+        } else {
+          customPersonsWrap.style.display = 'none';
+          resCustomPersons.required = false;
+          resCustomPersons.value = '';
         }
       }
 
-      function getStaticBookings() {
-        try {
-          const saved = localStorage.getItem(STATIC_BOOKINGS_KEY);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed)) return parsed;
-          }
-        } catch (e) {
-          // Ignore storage errors
-        }
-        return [];
-      }
+      resTableOption.addEventListener('change', toggleCustomInput);
 
-      function saveStaticBookings(bookings) {
-        try {
-          localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(bookings));
-        } catch (e) {
-          // Ignore storage errors
-        }
-      }
+      async function init() {
+        const data = await ZB.fetchBookingSystemData();
+        tableOptions = data.table_options;
+        maxPartySize = data.settings.max_party_size || 50;
 
-      function showButtonMessage(message) {
-        bookingButtonMessage.textContent = message;
-        bookingButtonMessage.style.display = 'flex';
-      }
+        resDate.min = data.settings.today;
+        resDate.max = data.settings.max_date;
+        resCustomPersons.max = String(maxPartySize);
+        customPersonsHint.textContent = 'Maximum party size: ' + maxPartySize + ' persons.';
 
-      function hideButtonMessage() {
-        bookingButtonMessage.style.display = 'none';
-        bookingButtonMessage.textContent = '';
-      }
-
-      function showConfirmationSlip(booking) {
-        hideFeedback();
-        hideButtonMessage();
-        rateLimitBanner.style.display = 'none';
-
-        const refCode = booking.reference_code || ('ZAIKA-' + String(booking.id || 1).padStart(4, '0'));
-        slipRef.textContent = refCode;
-        slipName.textContent = booking.full_name || '';
-        slipPhone.textContent = booking.phone_number || '';
-        slipTable.textContent = 'Table ' + booking.table_number + (booking.seats ? ' (' + booking.seats + ' Seats)' : '');
-        slipDate.textContent = booking.date || '';
-        slipTime.textContent = booking.time || '';
-        slipGuests.textContent = booking.guests || '';
-        slipBookedAt.textContent = booking.booked_at || new Date().toLocaleString();
-
-        try {
-          sessionStorage.setItem('zaika_last_booking', JSON.stringify({
-            id: booking.id,
-            reference_code: refCode,
-            phone_number: booking.phone_number,
-            table_number: booking.table_number
-          }));
-        } catch (e) {
-          // Ignore sessionStorage errors
-        }
-
-        // Remove the booking form and display the printable confirmation slip
-        bookingForm.remove();
-        bookingSlipCard.style.display = 'block';
-        bookingSlipCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-
-      function redirectHomeAfterPrint() {
-        if (!pendingPrintRedirect) return;
-        pendingPrintRedirect = false;
-        window.location.href = 'index.html';
-      }
-
-      window.addEventListener('afterprint', redirectHomeAfterPrint);
-
-      if (window.matchMedia) {
-        const printMq = window.matchMedia('print');
-        if (printMq && typeof printMq.addEventListener === 'function') {
-          printMq.addEventListener('change', function (mql) {
-            if (!mql.matches && pendingPrintRedirect) {
-              redirectHomeAfterPrint();
-            }
-          });
-        }
-      }
-
-      btnPrintSlip.addEventListener('click', function () {
-        pendingPrintRedirect = true;
-        window.print();
-      });
-
-      // Set minimum selectable date to today
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      resDate.min = yyyy + '-' + mm + '-' + dd;
-
-      function formatSeconds(sec) {
-        const m = Math.floor(sec / 60);
-        const s = sec % 60;
-        if (m > 0) {
-          return m + 'm ' + String(s).padStart(2, '0') + 's';
-        }
-        return s + 's';
-      }
-
-      function showFeedback(message, isSuccess) {
-        bookingFeedback.textContent = message;
-        bookingFeedback.className = 'booking-feedback ' + (isSuccess ? 'booking-feedback-success' : 'booking-feedback-error');
-        bookingFeedback.style.display = 'block';
-      }
-
-      function hideFeedback() {
-        bookingFeedback.style.display = 'none';
-        bookingFeedback.textContent = '';
-      }
-
-      function clearBlockUI() {
-        if (blockTimerId) {
-          clearInterval(blockTimerId);
-          blockTimerId = null;
-        }
-        remainingSeconds = 0;
-        rateLimitBanner.style.display = 'none';
-        rateLimitMessage.textContent = '';
-        rateLimitCountdown.textContent = '';
-        btnBookTable.disabled = false;
-      }
-
-      function showBlockUI(message, seconds) {
-        if (blockTimerId) {
-          clearInterval(blockTimerId);
-          blockTimerId = null;
-        }
-        hideFeedback();
-        remainingSeconds = Math.max(1, parseInt(seconds, 10) || 60);
-        rateLimitMessage.textContent = message;
-        rateLimitCountdown.textContent = 'Time remaining: ' + formatSeconds(remainingSeconds);
-        rateLimitBanner.style.display = 'block';
-        btnBookTable.disabled = true;
-
-        blockTimerId = setInterval(function () {
-          remainingSeconds -= 1;
-          if (remainingSeconds <= 0) {
-            clearBlockUI();
-            fetchTables();
-          } else {
-            rateLimitCountdown.textContent = 'Time remaining: ' + formatSeconds(remainingSeconds);
-          }
-        }, 1000);
-      }
-
-      function renderTables(tables) {
-        resTable.innerHTML = '';
-        tablesGrid.innerHTML = '';
-
-        const availableTables = tables.filter(function (t) {
-          return String(t.status).toLowerCase() === 'available';
+        resTimeSelect.innerHTML = '<option value="" disabled selected>Select Booking Time</option>';
+        data.time_slots.forEach(function (slot) {
+          const el = document.createElement('option');
+          el.value = slot.value;
+          el.textContent = slot.label;
+          resTimeSelect.appendChild(el);
         });
 
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.disabled = true;
-        placeholder.selected = true;
-        placeholder.textContent = availableTables.length > 0
-          ? 'Choose an available table'
-          : 'All tables are currently booked';
-        resTable.appendChild(placeholder);
-
-        tables.forEach(function (table) {
-          const isAvailable = String(table.status).toLowerCase() === 'available';
-
-          const opt = document.createElement('option');
-          opt.value = table.id;
-          opt.textContent = 'Table ' + table.table_number + ' (' + table.seats + ' Seats) - ' + table.status;
-          if (!isAvailable) {
-            opt.disabled = true;
-          }
-          resTable.appendChild(opt);
-
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'round-table-unit ' + (isAvailable ? 'round-table-available' : 'round-table-booked');
-          chip.dataset.tableId = String(table.id);
-          chip.disabled = !isAvailable;
-          chip.setAttribute(
-            'aria-label',
-            'Table ' + table.table_number + ', ' + table.seats + ' seats, ' + table.status
-          );
-
-          // Pure CSS golden chairs around each round table based on seats
-          const seatCount = parseInt(table.seats, 10) || 4;
-          let chairClasses;
-          if (seatCount <= 2) {
-            chairClasses = ['chair-left', 'chair-right'];
-          } else if (seatCount <= 4) {
-            chairClasses = ['chair-top', 'chair-right', 'chair-bottom', 'chair-left'];
-          } else if (seatCount <= 6) {
-            chairClasses = ['chair-top', 'chair-tr', 'chair-br', 'chair-bottom', 'chair-bl', 'chair-tl'];
-          } else {
-            chairClasses = ['chair-top', 'chair-tr', 'chair-right', 'chair-br', 'chair-bottom', 'chair-bl', 'chair-left', 'chair-tl'];
-          }
-
-          let chairsHtml = '';
-          chairClasses.forEach(function (posClass) {
-            chairsHtml += '<span class="table-chair ' + posClass + '" aria-hidden="true"></span>';
-          });
-
-          const tableCenterHtml = isAvailable
-            ? '<span class="round-table-number">' + table.table_number + '</span>'
-            : '<span class="round-table-cross" aria-hidden="true"></span>';
-
-          const statusPillHtml = isAvailable
-            ? '<span class="round-table-status">Available</span>'
-            : '<span class="round-table-status">Booked</span>';
-
-          chip.innerHTML =
-            '<div class="round-table-arena">' +
-              chairsHtml +
-              '<div class="round-table-top">' +
-                tableCenterHtml +
-              '</div>' +
-            '</div>' +
-            '<div class="round-table-meta">' +
-              '<span class="round-table-name">Table ' + table.table_number + ' &bull; ' + table.seats + ' Seats</span>' +
-              statusPillHtml +
-            '</div>';
-
-          if (isAvailable) {
-            chip.addEventListener('click', function () {
-              resTable.value = String(table.id);
-              highlightSelectedChip(String(table.id));
-            });
-          }
-
-          tablesGrid.appendChild(chip);
+        resTableOption.innerHTML = '<option value="">Auto-match with selected table</option>';
+        tableOptions.forEach(function (opt) {
+          const el = document.createElement('option');
+          el.value = opt.id;
+          el.textContent = opt.table_name + (Number(opt.is_custom) === 1 ? ' (Custom Guests)' : ' (' + opt.seats + (opt.seats === 1 ? ' Seat' : ' Seats') + ')');
+          resTableOption.appendChild(el);
         });
 
-        resTable.disabled = availableTables.length === 0;
+        // Restore saved customer details when returning via Back
+        resName.value = draft.customer_name || '';
+        resPhone.value = draft.phone || '';
+        resDate.value = draft.booking_date || data.settings.today;
+        if (draft.booking_time) resTimeSelect.value = draft.booking_time;
+        if (draft.table_option_id) resTableOption.value = String(draft.table_option_id);
+        if (draft.custom_persons) resCustomPersons.value = String(draft.custom_persons);
+        toggleCustomInput();
       }
 
-      function highlightSelectedChip(selectedId) {
-        const chips = tablesGrid.querySelectorAll('.round-table-unit');
-        chips.forEach(function (chip) {
-          if (chip.dataset.tableId === selectedId) {
-            chip.classList.add('round-table-selected');
-          } else {
-            chip.classList.remove('round-table-selected');
-          }
-        });
-      }
-
-      resTable.addEventListener('change', function () {
-        highlightSelectedChip(resTable.value);
-      });
-
-      async function fetchTables() {
-        try {
-          const res = await fetch('get_tables.php', { credentials: 'same-origin' });
-          const contentType = res.headers.get('content-type') || '';
-          if (!res.ok || contentType.indexOf('application/json') === -1) {
-            throw new Error('PHP JSON endpoint unavailable');
-          }
-          const data = await res.json();
-          isStaticHost = false;
-
-          if (data.rate_limit && data.rate_limit.blocked) {
-            showBlockUI(data.rate_limit.message, data.rate_limit.remaining_seconds);
-          } else if (data.rate_limit && !data.rate_limit.blocked && remainingSeconds <= 0) {
-            clearBlockUI();
-          }
-
-          if (data.success) {
-            renderTables(data.tables || []);
-          }
-        } catch (err) {
-          // Fallback for static hosting (e.g. GitHub Pages where PHP is not executed)
-          isStaticHost = true;
-          renderTables(getStaticTables());
-        }
-      }
-
-      function handleStaticBooking(formData) {
-        hideFeedback();
-        hideButtonMessage();
-
-        const fullName = String(formData.get('full_name') || '').trim();
-        const phone = String(formData.get('phone_number') || '').trim();
-        const normalizedPhone = phone.replace(/\D+/g, '');
-        const date = String(formData.get('date') || '').trim();
-        const time = String(formData.get('time') || '').trim();
-        const guests = String(formData.get('guests') || '').trim();
-        const tableId = parseInt(formData.get('table_id'), 10) || 0;
-
-        if (normalizedPhone.length >= 7) {
-          const bookings = getStaticBookings();
-          const nowMs = Date.now();
-          const existing = bookings.find(function (b) {
-            return b.phone_number === normalizedPhone &&
-              b.status !== 'cancelled' &&
-              (b.status === 'active' || (nowMs - (b.created_ts || 0)) < FIVE_HOURS_MS);
-          });
-          if (existing) {
-            showButtonMessage('You have already booked a table using this phone number.');
-            return;
-          }
-        }
-
-        if (fullName.length < 2) {
-          showFeedback('Please enter your full name (at least 2 characters).', false);
-          return;
-        }
-        if (normalizedPhone.length < 7) {
-          showFeedback('Please enter a valid phone number (7 to 15 digits).', false);
-          return;
-        }
-        if (!date) {
-          showFeedback('Please select a valid reservation date.', false);
-          return;
-        }
-        if (!time) {
-          showFeedback('Please select a valid reservation time.', false);
-          return;
-        }
-        if (!guests) {
-          showFeedback('Please select the number of guests.', false);
-          return;
-        }
-        if (tableId <= 0) {
-          showFeedback('Please select an available table.', false);
-          return;
-        }
-
-        const tables = getStaticTables();
-        const target = tables.find(function (t) { return Number(t.id) === tableId; });
-        if (!target || String(target.status).toLowerCase() !== 'available') {
-          showFeedback('That table is already booked. Please choose another available table.', false);
-          renderTables(tables);
-          return;
-        }
-
-        target.status = 'Booked';
-        saveStaticTables(tables);
-
-        const bookings = getStaticBookings();
-        const nextId = bookings.length > 0 ? (bookings[bookings.length - 1].id + 1) : 101;
-        const bookingObj = {
-          id: nextId,
-          reference_code: 'ZAIKA-' + String(nextId).padStart(4, '0'),
-          table_id: target.id,
-          table_number: target.table_number,
-          seats: target.seats,
-          full_name: fullName,
-          phone_number: normalizedPhone,
-          date: date,
-          time: time,
-          guests: guests,
-          status: 'active',
-          booked_at: new Date().toLocaleString(),
-          created_ts: Date.now()
-        };
-        bookings.push(bookingObj);
-        saveStaticBookings(bookings);
-
-        showConfirmationSlip(bookingObj);
-      }
-
-      bookingForm.addEventListener('submit', async function (e) {
+      form.addEventListener('submit', function (e) {
         e.preventDefault();
-        hideButtonMessage();
+        feedback.style.display = 'none';
 
-        const formData = new FormData(bookingForm);
+        const name = resName.value.trim();
+        const phoneDigits = resPhone.value.replace(/\D+/g, '');
+        const bDate = resDate.value;
+        const bTime = resTimeSelect.value;
+        const opt = tableOptions.find(function (o) { return String(o.id) === String(resTableOption.value); });
 
-        if (isStaticHost) {
-          handleStaticBooking(formData);
-          return;
-        }
-
-        btnBookTable.disabled = true;
-
-        try {
-          const res = await fetch('book_table.php', {
-            method: 'POST',
-            body: formData,
-            credentials: 'same-origin'
-          });
-          const contentType = res.headers.get('content-type') || '';
-          if (contentType.indexOf('application/json') === -1) {
-            isStaticHost = true;
-            btnBookTable.disabled = false;
-            handleStaticBooking(formData);
+        if (name.length < 2) { showError('Please enter your full name (at least 2 characters).'); return; }
+        if (phoneDigits.length < 7 || phoneDigits.length > 15) { showError('Please enter a valid phone number (7 to 15 digits).'); return; }
+        if (!bDate) { showError('Please select your booking date.'); return; }
+        if (!bTime) { showError('Please select your booking time.'); return; }
+        if (opt && Number(opt.is_custom) === 1) {
+          const cp = parseInt(resCustomPersons.value, 10);
+          if (!cp || cp < 1 || cp > maxPartySize) {
+            showError('Please enter a valid number of persons (1 to ' + maxPartySize + ').');
             return;
           }
-          const data = await res.json();
-
-          if (data.blocked) {
-            hideButtonMessage();
-            showBlockUI(data.message, data.remaining_seconds);
-            return;
-          }
-
-          btnBookTable.disabled = false;
-
-          if (data.success && data.booking) {
-            showConfirmationSlip(data.booking);
-          } else if (data.already_booked) {
-            hideFeedback();
-            showButtonMessage(data.button_message || data.message || 'You have already booked a table using this phone number.');
-            await fetchTables();
-          } else {
-            showFeedback(data.message || 'Could not complete booking.', false);
-            await fetchTables();
-          }
-        } catch (err) {
-          btnBookTable.disabled = false;
-          showFeedback('Network error. Please make sure the server is running and try again.', false);
         }
+
+        const updated = ZB.loadDraft();
+        updated.customer_name = name;
+        updated.phone = resPhone.value.trim();
+        updated.booking_date = bDate;
+        updated.booking_time = bTime;
+        updated.table_option_id = opt ? opt.id : '';
+        updated.table_option_name = opt ? opt.table_name : '';
+        updated.custom_persons = (opt && Number(opt.is_custom) === 1) ? parseInt(resCustomPersons.value, 10) : '';
+        ZB.saveDraft(updated);
+
+        window.location.href = 'select-table.html';
       });
 
-      // Load all 10 tables and check block status immediately on page load
-      fetchTables();
+      init();
     })();
   </script>
 

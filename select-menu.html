@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Our Delicious Food Menu - ZAIKAA Restaurant</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css?v=10">
+</head>
+<body class="booking-theme-page zaikaa-booking-page">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <a href="index.html" class="logo-container">
+      <span class="logo-title">ZAIKA</span>
+      <span class="logo-subtitle">Taste of Karachi</span>
+    </a>
+
+    <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
+    <label for="nav-toggle" class="mobile-toggle" aria-label="Toggle Navigation">
+      <i class="fa-solid fa-bars"></i>
+    </label>
+
+    <div class="nav-wrapper">
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="about.html" class="nav-link">About Us</a>
+        <a href="menu.html" class="nav-link">Menu</a>
+        <a href="gallery.html" class="nav-link">Gallery</a>
+        <a href="reservation.html" class="nav-link active">Reservation</a>
+        <a href="contact.html" class="nav-link">Contact Us</a>
+      </nav>
+
+      <a href="#foodCartSection" class="cart-button" title="Your Selected Food">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span id="headerCartBadge" class="cart-badge">0</span>
+      </a>
+
+      <a href="reservation.html" class="btn-book-header">Book Table</a>
+    </div>
+  </header>
+
+  <!-- FOOD MENU SECTION -->
+  <section class="zaikaa-section">
+    <div class="zaikaa-container">
+      <h1 class="zaikaa-main-heading">Our Delicious Food Menu</h1>
+      <p class="zaikaa-main-desc">Choose your favorite dishes from our delicious food collection and enjoy a wonderful dining experience.</p>
+
+      <!-- PROGRESS BAR -->
+      <div class="wizard-stepper" aria-label="Booking Progress">
+        <div class="wizard-step-item completed">
+          <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+          <span class="wizard-step-label">Your Info</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item completed">
+          <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+          <span class="wizard-step-label">Choose Table</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item active">
+          <span class="wizard-step-circle">3</span>
+          <span class="wizard-step-label">Food Menu</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">4</span>
+          <span class="wizard-step-label">Confirm</span>
+        </div>
+      </div>
+
+      <!-- QUICK CATEGORY JUMP TABS -->
+      <div id="menuCategoryTabs" class="menu-category-tabs" style="justify-content: center;"></div>
+
+      <!-- ALL 8 SEPARATE FOOD CATEGORY SECTIONS -->
+      <div id="menuSectionsContainer"></div>
+
+      <!-- FOOD CART SECTION -->
+      <div id="foodCartSection" class="zaikaa-cart-section">
+        <div class="zaikaa-cart-heading">
+          <span>Your Selected Food</span>
+          <span id="cartItemCount" class="cart-count-pill">0 items</span>
+        </div>
+
+        <div id="cartItemsList" class="zaikaa-cart-items">
+          <p class="cart-empty-text">No food items selected yet.</p>
+        </div>
+
+        <div class="zaikaa-cart-total-bar">
+          <span>Total Food Price</span>
+          <span id="cartTotalPrice">Rs. 0</span>
+        </div>
+
+        <div class="zaikaa-skip-banner">
+          <p class="zaikaa-skip-text">You Can Also Book Your Table Without Ordering Food</p>
+          <button type="button" id="btnSkipFoodMenu" class="btn-zaikaa-outline">
+            Skip Food Menu
+          </button>
+        </div>
+
+        <div class="wizard-nav-bar" style="margin-top: 10px;">
+          <a href="select-table.html" class="btn-zaikaa-outline">
+            <i class="fa-solid fa-arrow-left"></i> Back
+          </a>
+          <button type="button" id="btnNextConfirm" class="btn-zaikaa-gold">
+            Next &ndash; Confirm Booking <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h3 class="footer-logo">ZAIKA</h3>
+        <p class="footer-about-text">Zaika mein hum Karachi ka asli desi zaiqa aap tak pohanchate hain. Fresh ingredients, traditional masalay aur dil se banaya gaya khana hamari pehchan hai.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Quick Links</h4>
+        <div class="footer-links-list">
+          <a href="index.html" class="footer-link-item">Home</a>
+          <a href="about.html" class="footer-link-item">About Us</a>
+          <a href="menu.html" class="footer-link-item">Menu</a>
+          <a href="gallery.html" class="footer-link-item">Gallery</a>
+          <a href="reservation.html" class="footer-link-item">Reservation</a>
+          <a href="contact.html" class="footer-link-item">Contact Us</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Contact Us</h4>
+        <div class="footer-contact-details">
+          <div class="footer-contact-line"><i class="fa-solid fa-location-dot"></i><span>Address: Main Tariq Road, Karachi</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-phone"></i><span>Phone: 021-34567890</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-envelope"></i><span>Email: info@zaikarestaurant.com</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-clock"></i><span>Opening Hours: 12pm - 12am</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copyright">© 2026 Zaikaa Restaurant. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="booking_flow.js?v=2"></script>
+  <script>
+    (function () {
+      const ZB = window.ZaikaBooking;
+      const draft = ZB.loadDraft();
+
+      if (!draft.customer_name || !draft.phone || !draft.booking_date || !draft.booking_time) {
+        window.location.href = 'reservation.html';
+        return;
+      }
+      if (!draft.table_number) {
+        window.location.href = 'select-table.html';
+        return;
+      }
+
+      const menuCategoryTabs = document.getElementById('menuCategoryTabs');
+      const menuSectionsContainer = document.getElementById('menuSectionsContainer');
+      const cartItemCount = document.getElementById('cartItemCount');
+      const cartItemsList = document.getElementById('cartItemsList');
+      const cartTotalPrice = document.getElementById('cartTotalPrice');
+      const btnSkipFoodMenu = document.getElementById('btnSkipFoodMenu');
+      const btnNextConfirm = document.getElementById('btnNextConfirm');
+
+      let menuItems = [];
+      let selectedFilter = 'All';
+      const cardQtyState = {}; // Local card quantity selector state before clicking Add to Cart
+
+      function persistCart() {
+        ZB.saveDraft(draft);
+        ZB.updateHeaderCartBadge(draft.cart);
+      }
+
+      function addToCart(itemId, qtyToAdd) {
+        const cur = parseInt(draft.cart[itemId], 10) || 0;
+        draft.cart[itemId] = Math.min(20, cur + qtyToAdd);
+        persistCart();
+        renderCart();
+      }
+
+      function changeCartQty(itemId, delta) {
+        const cur = parseInt(draft.cart[itemId], 10) || 0;
+        const next = Math.max(0, Math.min(20, cur + delta));
+        if (next === 0) {
+          delete draft.cart[itemId];
+        } else {
+          draft.cart[itemId] = next;
+        }
+        persistCart();
+        renderCart();
+      }
+
+      function removeCartItem(itemId) {
+        delete draft.cart[itemId];
+        persistCart();
+        renderCart();
+      }
+
+      function renderCategoryTabs() {
+        menuCategoryTabs.innerHTML = '';
+        const tabs = ['All'].concat(ZB.MENU_CATEGORIES);
+        tabs.forEach(function (cat) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'menu-cat-tab' + (selectedFilter === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', function () {
+            selectedFilter = cat;
+            renderCategoryTabs();
+            renderMenuSections();
+          });
+          menuCategoryTabs.appendChild(btn);
+        });
+      }
+
+      function renderMenuSections() {
+        menuSectionsContainer.innerHTML = '';
+        const categoriesToShow = selectedFilter === 'All' ? ZB.MENU_CATEGORIES : [selectedFilter];
+
+        categoriesToShow.forEach(function (cat) {
+          const catItems = menuItems.filter(function (m) { return m.category === cat; });
+          if (catItems.length === 0) return;
+
+          const section = document.createElement('div');
+          section.className = 'food-category-section';
+
+          const heading = document.createElement('h2');
+          heading.className = 'food-category-heading';
+          heading.innerHTML = '<span>' + cat + '</span>';
+          section.appendChild(heading);
+
+          const grid = document.createElement('div');
+          grid.className = 'food-category-grid';
+
+          catItems.forEach(function (item) {
+            if (!cardQtyState[item.id]) cardQtyState[item.id] = 1;
+
+            const card = document.createElement('div');
+            card.className = 'food-card-item';
+            card.innerHTML =
+              '<div class="food-card-img-box">' +
+                '<img src="' + item.image + '" alt="' + item.name + '" loading="lazy">' +
+              '</div>' +
+              '<div class="food-card-body">' +
+                '<div class="food-card-header">' +
+                  '<h3 class="food-card-title">' + item.name + '</h3>' +
+                  '<span class="food-card-price">' + ZB.formatRs(item.price) + '</span>' +
+                '</div>' +
+                '<p class="food-card-desc">' + item.description + '</p>' +
+                '<div class="food-card-controls">' +
+                  '<div class="food-qty-picker">' +
+                    '<button type="button" data-act="dec" aria-label="Decrease quantity">−</button>' +
+                    '<span data-role="qty">' + cardQtyState[item.id] + '</span>' +
+                    '<button type="button" data-act="inc" aria-label="Increase quantity">+</button>' +
+                  '</div>' +
+                  '<button type="button" class="btn-food-add" data-act="add">' +
+                    '<i class="fa-solid fa-cart-plus"></i> Add to Cart' +
+                  '</button>' +
+                '</div>' +
+              '</div>';
+
+            const qtySpan = card.querySelector('[data-role="qty"]');
+            const addBtn = card.querySelector('[data-act="add"]');
+
+            card.querySelector('[data-act="dec"]').addEventListener('click', function () {
+              cardQtyState[item.id] = Math.max(1, cardQtyState[item.id] - 1);
+              qtySpan.textContent = String(cardQtyState[item.id]);
+            });
+
+            card.querySelector('[data-act="inc"]').addEventListener('click', function () {
+              cardQtyState[item.id] = Math.min(20, cardQtyState[item.id] + 1);
+              qtySpan.textContent = String(cardQtyState[item.id]);
+            });
+
+            addBtn.addEventListener('click', function () {
+              addToCart(item.id, cardQtyState[item.id]);
+              addBtn.innerHTML = '<i class="fa-solid fa-check"></i> Added!';
+              setTimeout(function () {
+                addBtn.innerHTML = '<i class="fa-solid fa-cart-plus"></i> Add to Cart';
+              }, 900);
+            });
+
+            grid.appendChild(card);
+          });
+
+          section.appendChild(grid);
+          menuSectionsContainer.appendChild(section);
+        });
+      }
+
+      function renderCart() {
+        const summary = ZB.getCartSummary(draft.cart, menuItems);
+        cartItemCount.textContent = summary.totalCount + (summary.totalCount === 1 ? ' item' : ' items');
+        cartTotalPrice.textContent = ZB.formatRs(summary.total);
+        ZB.updateHeaderCartBadge(draft.cart);
+
+        if (summary.items.length === 0) {
+          cartItemsList.innerHTML = '<p class="cart-empty-text">No food items selected yet. Add dishes above or click "Skip Food Menu" to reserve a table only.</p>';
+          return;
+        }
+
+        cartItemsList.innerHTML = '';
+        summary.items.forEach(function (ci) {
+          const row = document.createElement('div');
+          row.className = 'zaikaa-cart-row';
+          row.innerHTML =
+            '<img src="' + ci.image + '" alt="' + ci.name + '" class="zaikaa-cart-thumb">' +
+            '<div class="zaikaa-cart-info">' +
+              '<p class="zaikaa-cart-name">' + ci.name + '</p>' +
+              '<div class="zaikaa-cart-price-meta">' + ZB.formatRs(ci.price) + ' each &bull; Subtotal: <strong>' + ZB.formatRs(ci.line_total) + '</strong></div>' +
+            '</div>' +
+            '<div class="zaikaa-cart-actions">' +
+              '<div class="food-qty-picker">' +
+                '<button type="button" data-act="dec">−</button>' +
+                '<span>' + ci.quantity + '</span>' +
+                '<button type="button" data-act="inc">+</button>' +
+              '</div>' +
+              '<button type="button" class="btn-cart-remove" data-act="remove">Remove</button>' +
+            '</div>';
+
+          row.querySelector('[data-act="dec"]').addEventListener('click', function () { changeCartQty(ci.id, -1); });
+          row.querySelector('[data-act="inc"]').addEventListener('click', function () { changeCartQty(ci.id, 1); });
+          row.querySelector('[data-act="remove"]').addEventListener('click', function () { removeCartItem(ci.id); });
+          cartItemsList.appendChild(row);
+        });
+      }
+
+      btnSkipFoodMenu.addEventListener('click', function () {
+        draft.cart = {};
+        persistCart();
+        window.location.href = 'booking-review.html';
+      });
+
+      btnNextConfirm.addEventListener('click', function () {
+        persistCart();
+        window.location.href = 'booking-review.html';
+      });
+
+      async function init() {
+        const data = await ZB.fetchBookingSystemData();
+        menuItems = data.menu_items;
+        renderCategoryTabs();
+        renderMenuSections();
+        renderCart();
+      }
+
+      init();
+    })();
+  </script>
+
+</body>
+</html>

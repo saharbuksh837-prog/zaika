@@ -1,9 +1,8 @@
 <?php
 /**
- * ZAIKA Restaurant - Homepage Booking Update & Cancellation Request Endpoint
- * Stores all requests in booking_requests linked to user_input.
- * On cancellation: clears active booking session_id, marks booking cancelled,
- * releases the booked table, and allows immediate rebooking.
+ * ZAIKA Restaurant - Home Page Booking Change & Cancellation Request Endpoint
+ * Stores all customer requests in booking_requests linked to bookings,
+ * with initial status = 'Pending' until reviewed and approved.
  */
 
 declare(strict_types=1);
@@ -17,105 +16,76 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ], 405);
 }
 
-$sessionId = startSecureSession();
-$ip = getClientIp();
-
-$rawPhone = trim((string) ($_POST['phone_number'] ?? ''));
+$customerName = trim((string) ($_POST['customer_name'] ?? ''));
+$rawPhone = trim((string) ($_POST['phone'] ?? $_POST['phone_number'] ?? ''));
 $normalizedPhone = normalizePhone($rawPhone);
-$bookingIdInput = isset($_POST['booking_id']) && trim((string) $_POST['booking_id']) !== ''
-    ? (int) preg_replace('/\D+/', '', (string) $_POST['booking_id'])
-    : 0;
-$requestType = strtolower(trim((string) ($_POST['request_type'] ?? '')));
+$bookingCode = strtoupper(trim((string) ($_POST['booking_code'] ?? '')));
+$requestTypeRaw = strtolower(trim((string) ($_POST['request_type'] ?? '')));
 $message = trim((string) ($_POST['message'] ?? ''));
-$newDate = trim((string) ($_POST['new_date'] ?? ''));
-$newTime = trim((string) ($_POST['new_time'] ?? ''));
-$newGuests = trim((string) ($_POST['new_guests'] ?? ''));
+
+// Normalize request type to 'Change' or 'Cancellation'
+$requestTypeMap = [
+    'change' => 'Change',
+    'update' => 'Change',
+    'cancellation' => 'Cancellation',
+    'cancel' => 'Cancellation',
+];
+$requestType = $requestTypeMap[$requestTypeRaw] ?? '';
 
 // Server-side validation
+if ($customerName === '' || mb_strlen($customerName) < 2 || mb_strlen($customerName) > 150) {
+    sendJsonResponse([
+        'success' => false,
+        'message' => 'Please enter your full name (2 to 150 characters).',
+    ], 400);
+}
+
 if ($normalizedPhone === '' || strlen($normalizedPhone) < 7 || strlen($normalizedPhone) > 15) {
     sendJsonResponse([
         'success' => false,
-        'message' => 'Please enter a valid phone number used for your booking (7 to 15 digits).',
+        'message' => 'Please enter the valid phone number used for your booking (7 to 15 digits).',
     ], 400);
 }
 
-if (!in_array($requestType, ['update', 'cancellation'], true)) {
+if ($requestType === '') {
     sendJsonResponse([
         'success' => false,
-        'message' => 'Please choose either a Booking Update Request or a Booking Cancellation Request.',
+        'message' => 'Please select either Booking Change or Booking Cancellation.',
     ], 400);
 }
 
-if ($message === '' || mb_strlen($message) < 3 || mb_strlen($message) > 1000) {
+if ($message === '' || mb_strlen($message) < 5 || mb_strlen($message) > 1500) {
     sendJsonResponse([
         'success' => false,
-        'message' => 'Please enter a message describing your request (3 to 1000 characters).',
+        'message' => 'Please enter your request details (5 to 1500 characters).',
     ], 400);
-}
-
-if ($requestType === 'update') {
-    if ($newDate !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate)) {
-        sendJsonResponse([
-            'success' => false,
-            'message' => 'Please provide a valid updated date (YYYY-MM-DD).',
-        ], 400);
-    }
-    if ($newTime !== '' && !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $newTime)) {
-        sendJsonResponse([
-            'success' => false,
-            'message' => 'Please provide a valid updated time (HH:MM).',
-        ], 400);
-    }
-    if (mb_strlen($newGuests) > 50) {
-        sendJsonResponse([
-            'success' => false,
-            'message' => 'Invalid guest selection.',
-        ], 400);
-    }
 }
 
 try {
     $pdo = getDbConnection();
-
-    if ($requestType === 'update' && $newDate !== '') {
-        $todayRow = $pdo->query("SELECT CURDATE() AS today")->fetch();
-        $todayStr = $todayRow ? (string) $todayRow['today'] : date('Y-m-d');
-        if ($newDate < $todayStr) {
-            sendJsonResponse([
-                'success' => false,
-                'message' => 'Updated reservation date cannot be in the past.',
-            ], 400);
-        }
-    }
-
     $pdo->beginTransaction();
 
-    // Locate the user's active booking (optionally narrowed by booking ID)
-    if ($bookingIdInput > 0) {
+    // Find linked booking in bookings table
+    if ($bookingCode !== '') {
         $findStmt = $pdo->prepare(
-            "SELECT u.id, u.table_id, u.full_name, u.phone_number, u.date, u.time, u.guests, u.session_id, u.status,
-                    t.table_number
-             FROM user_input u
-             LEFT JOIN tables t ON t.id = u.table_id
-             WHERE u.id = :bid
-               AND REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone
-               AND u.status = 'active'
+            "SELECT id, booking_code, customer_name, phone, table_number, booking_date, booking_time, status
+             FROM bookings
+             WHERE booking_code = :code
+               AND REPLACE(REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '(', ''), ')', '') = :phone
              LIMIT 1
              FOR UPDATE"
         );
         $findStmt->execute([
-            ':bid' => $bookingIdInput,
+            ':code' => $bookingCode,
             ':phone' => $normalizedPhone,
         ]);
     } else {
         $findStmt = $pdo->prepare(
-            "SELECT u.id, u.table_id, u.full_name, u.phone_number, u.date, u.time, u.guests, u.session_id, u.status,
-                    t.table_number
-             FROM user_input u
-             LEFT JOIN tables t ON t.id = u.table_id
-             WHERE REPLACE(REPLACE(REPLACE(REPLACE(u.phone_number, '-', ''), ' ', ''), '(', ''), ')', '') = :phone
-               AND u.status = 'active'
-             ORDER BY u.id DESC
+            "SELECT id, booking_code, customer_name, phone, table_number, booking_date, booking_time, status
+             FROM bookings
+             WHERE REPLACE(REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '(', ''), ')', '') = :phone
+               AND status NOT IN ('Cancelled', 'cancelled')
+             ORDER BY id DESC
              LIMIT 1
              FOR UPDATE"
         );
@@ -128,125 +98,92 @@ try {
         $pdo->rollBack();
         sendJsonResponse([
             'success' => false,
-            'message' => 'No active booking was found for this phone number. Please double-check your phone number or booking reference.',
+            'message' => 'No active reservation was found matching this phone number' . ($bookingCode !== '' ? ' and booking code' : '') . '. Please verify your booking details.',
         ], 404);
     }
 
     $bookingId = (int) $booking['id'];
-    $tableId = (int) $booking['table_id'];
-    $tableNumber = !empty($booking['table_number']) ? (int) $booking['table_number'] : $tableId;
-    $refCode = 'ZAIKA-' . str_pad((string) $bookingId, 4, '0', STR_PAD_LEFT);
+    $matchedCode = (string) $booking['booking_code'];
+    $bookedTableNum = isset($booking['table_number']) ? (int) $booking['table_number'] : 0;
 
-    if ($requestType === 'cancellation') {
-        // 1. Record cancellation request in booking_requests linked to original booking
+    if ($requestType === 'Cancellation') {
+        // 1. Save cancellation request in booking_requests linked to booking_id
         $insReq = $pdo->prepare(
             "INSERT INTO booking_requests
-             (booking_id, phone_number, request_type, message, requested_date, requested_time, requested_guests, ipaddress, request_status, created_at)
-             VALUES (:booking_id, :phone, 'cancellation', :message, NULL, NULL, NULL, :ip, 'cancelled', NOW())"
+             (booking_id, customer_name, phone, request_type, message, status, created_at, updated_at)
+             VALUES
+             (:booking_id, :customer_name, :phone, 'Cancellation', :message, 'Cancelled', NOW(), NOW())"
         );
         $insReq->execute([
             ':booking_id' => $bookingId,
+            ':customer_name' => $customerName,
             ':phone' => $normalizedPhone,
             ':message' => $message,
-            ':ip' => $ip,
         ]);
         $requestId = (int) $pdo->lastInsertId();
 
-        // 2. Delete active booking session_id and update booking status to cancelled
+        // 2. Mark booking as Cancelled in bookings
         $updBooking = $pdo->prepare(
-            "UPDATE user_input
-             SET session_id = '', status = 'cancelled'
-             WHERE id = :id"
+            "UPDATE bookings
+             SET status = 'Cancelled', updated_at = NOW()
+             WHERE id = :bid"
         );
-        $updBooking->execute([':id' => $bookingId]);
+        $updBooking->execute([':bid' => $bookingId]);
 
-        // 3. Free the table back to Available
-        $freeTable = $pdo->prepare(
-            "UPDATE tables
-             SET status = 'Available'
-             WHERE id = :table_id"
+        // 3. Release the reserved slot so the table becomes AVAILABLE again immediately
+        $updSlot = $pdo->prepare(
+            "UPDATE reserved_slots
+             SET status = 'Cancelled'
+             WHERE booking_id = :bid"
         );
-        $freeTable->execute([':table_id' => $tableId]);
+        $updSlot->execute([':bid' => $bookingId]);
 
-        // 4. Clear any duplicate-phone attempt lock for this phone so user can rebook immediately
-        $clearPhoneAttempts = $pdo->prepare(
-            "DELETE FROM field_login_attempt
-             WHERE phone = :phone"
-        );
-        $clearPhoneAttempts->execute([':phone' => $normalizedPhone]);
+        // 4. Update restaurant_tables.booking_status back to AVAILABLE
+        if ($bookedTableNum > 0) {
+            syncRestaurantTableStatus($pdo, $bookedTableNum);
+        }
 
         $pdo->commit();
 
-        // Also clear active booking reference from PHP session
-        unset($_SESSION['active_booking_id']);
-        if (!empty($booking['session_id']) && $booking['session_id'] === $sessionId) {
-            session_regenerate_id(true);
-        }
-
         sendJsonResponse([
             'success' => true,
-            'request_type' => 'cancellation',
             'request_id' => $requestId,
             'booking_id' => $bookingId,
-            'reference_code' => $refCode,
-            'table_number' => $tableNumber,
-            'can_rebook' => true,
-            'message' => "Your booking ({$refCode} - Table {$tableNumber}) has been cancelled and recorded. Your active session has been cleared and you can immediately book a new table.",
+            'booking_code' => $matchedCode,
+            'table_number' => $bookedTableNum,
+            'request_type' => 'Cancellation',
+            'status' => 'Cancelled',
+            'table_status' => 'AVAILABLE',
+            'message' => "Your booking ({$matchedCode}" . ($bookedTableNum > 0 ? " - Table {$bookedTableNum}" : '') . ") has been cancelled and saved. The table is now AVAILABLE again.",
         ], 200);
     }
 
-    // Otherwise: Booking Update Request
-    $updatedDate = $newDate !== '' ? $newDate : (string) $booking['date'];
-    $updatedTime = $newTime !== '' ? $newTime : (string) $booking['time'];
-    $updatedGuests = $newGuests !== '' ? $newGuests : (string) $booking['guests'];
-
-    // 1. Record update request in booking_requests linked to original booking
-    $insUpd = $pdo->prepare(
+    // Otherwise: Booking Change Request (initially Pending until reviewed and approved)
+    $insReq = $pdo->prepare(
         "INSERT INTO booking_requests
-         (booking_id, phone_number, request_type, message, requested_date, requested_time, requested_guests, ipaddress, request_status, created_at)
-         VALUES (:booking_id, :phone, 'update', :message, :rdate, :rtime, :rguests, :ip, 'updated', NOW())"
+         (booking_id, customer_name, phone, request_type, message, status, created_at, updated_at)
+         VALUES
+         (:booking_id, :customer_name, :phone, :request_type, :message, 'Pending', NOW(), NOW())"
     );
-    $insUpd->execute([
+    $insReq->execute([
         ':booking_id' => $bookingId,
+        ':customer_name' => $customerName,
         ':phone' => $normalizedPhone,
+        ':request_type' => $requestType,
         ':message' => $message,
-        ':rdate' => $newDate !== '' ? $newDate : null,
-        ':rtime' => $newTime !== '' ? $newTime : null,
-        ':rguests' => $newGuests !== '' ? $newGuests : null,
-        ':ip' => $ip,
     ]);
+
     $requestId = (int) $pdo->lastInsertId();
-
-    // 2. Apply any requested date/time/guests changes directly to user_input
-    if ($newDate !== '' || $newTime !== '' || $newGuests !== '') {
-        $updUserInput = $pdo->prepare(
-            "UPDATE user_input
-             SET date = :date, time = :time, guests = :guests
-             WHERE id = :id"
-        );
-        $updUserInput->execute([
-            ':date' => $updatedDate,
-            ':time' => $updatedTime,
-            ':guests' => $updatedGuests,
-            ':id' => $bookingId,
-        ]);
-    }
-
     $pdo->commit();
 
     sendJsonResponse([
         'success' => true,
-        'request_type' => 'update',
         'request_id' => $requestId,
         'booking_id' => $bookingId,
-        'reference_code' => $refCode,
-        'table_number' => $tableNumber,
-        'updated_booking' => [
-            'date' => $updatedDate,
-            'time' => $updatedTime,
-            'guests' => $updatedGuests,
-        ],
-        'message' => "Your update request for booking {$refCode} (Table {$tableNumber}) has been recorded in our database.",
+        'booking_code' => $matchedCode,
+        'request_type' => $requestType,
+        'status' => 'Pending',
+        'message' => "Your {$requestType} request for booking {$matchedCode} has been submitted with status Pending. Our team will review and approve it shortly.",
     ], 200);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
@@ -254,6 +191,6 @@ try {
     }
     sendJsonResponse([
         'success' => false,
-        'message' => 'A server error occurred while saving your request. Please try again.',
+        'message' => 'A server error occurred while submitting your request. Please try again.',
     ], 500);
 }

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select Your Table - ZAIKAA Restaurant</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css?v=12">
+</head>
+<body class="booking-theme-page zaikaa-booking-page">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <a href="index.html" class="logo-container">
+      <span class="logo-title">ZAIKA</span>
+      <span class="logo-subtitle">Taste of Karachi</span>
+    </a>
+
+    <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
+    <label for="nav-toggle" class="mobile-toggle" aria-label="Toggle Navigation">
+      <i class="fa-solid fa-bars"></i>
+    </label>
+
+    <div class="nav-wrapper">
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="about.html" class="nav-link">About Us</a>
+        <a href="menu.html" class="nav-link">Menu</a>
+        <a href="gallery.html" class="nav-link">Gallery</a>
+        <a href="reservation.html" class="nav-link active">Reservation</a>
+        <a href="contact.html" class="nav-link">Contact Us</a>
+      </nav>
+
+      <a href="select-menu.html" class="cart-button" title="Your Selected Food">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span id="headerCartBadge" class="cart-badge">0</span>
+      </a>
+
+      <a href="reservation.html" class="btn-book-header">Book Table</a>
+    </div>
+  </header>
+
+  <!-- TABLE SELECTION SECTION -->
+  <section class="zaikaa-section">
+    <div class="zaikaa-container">
+      <h1 class="table-select-heading">Select Your Table</h1>
+      <p class="zaikaa-main-desc">Choose a table for your family and friends and enjoy your meal at Zaikaa Restaurant.</p>
+
+      <!-- PROGRESS BAR -->
+      <div class="wizard-stepper" aria-label="Booking Progress">
+        <div class="wizard-step-item completed">
+          <span class="wizard-step-circle"><i class="fa-solid fa-check"></i></span>
+          <span class="wizard-step-label">Your Info</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item active">
+          <span class="wizard-step-circle">2</span>
+          <span class="wizard-step-label">Select Table</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">3</span>
+          <span class="wizard-step-label">Food Menu</span>
+        </div>
+        <div class="wizard-step-line"></div>
+        <div class="wizard-step-item">
+          <span class="wizard-step-circle">4</span>
+          <span class="wizard-step-label">Confirm</span>
+        </div>
+      </div>
+
+      <!-- SMALL COLOUR GUIDE ABOVE TABLE CARDS -->
+      <div class="table-color-guide" aria-label="Table Status Guide">
+        <span class="color-guide-item"><span class="color-guide-dot guide-green"></span>AVAILABLE</span>
+        <span class="color-guide-item"><span class="color-guide-dot guide-red"></span>BOOKED</span>
+        <span class="color-guide-item"><span class="color-guide-dot guide-gold"></span>SELECTED</span>
+      </div>
+
+      <p id="slotSummaryText" style="text-align: center; font-size: 13.5px; font-weight: 600; color: #12372A; margin-bottom: 18px;"></p>
+
+      <!-- RED WARNING IF USER CLICKS A BOOKED TABLE -->
+      <div id="slotWarning" class="slot-red-warning" role="alert" style="display: none; max-width: 680px; margin: 0 auto 18px auto;">
+        Please select another date or time for booking this table.
+      </div>
+
+      <div id="tablePageFeedback" class="booking-feedback" role="alert" style="display: none; max-width: 680px; margin: 0 auto 18px auto;"></div>
+
+      <!-- 10 RESTAURANT TABLES IN CLEAN WHITE CARD GRID (4 PER ROW DESKTOP, 3 TABLET, 2 MOBILE) -->
+      <div id="tablesGrid" class="simple-tables-grid"></div>
+
+      <!-- SELECTED TABLE NUMBER & CAPACITY BELOW THE GRID -->
+      <div id="tableSelectedBanner" class="table-selected-banner" style="display: none;">
+        <div>
+          <p class="table-selected-msg"><i class="fa-solid fa-circle-check"></i> Your Table Has Been Selected</p>
+          <p id="tableSelectedMeta" class="table-selected-meta"></p>
+        </div>
+        <span class="td-status-pill td-status-available">Selected</span>
+      </div>
+
+      <div class="wizard-nav-bar" style="margin-top: 24px;">
+        <a href="reservation.html" class="btn-zaikaa-outline">
+          <i class="fa-solid fa-arrow-left"></i> Back
+        </a>
+        <button type="button" id="btnTableNext" class="btn-table-next-exact" disabled>
+          Next <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h3 class="footer-logo">ZAIKA</h3>
+        <p class="footer-about-text">Zaika mein hum Karachi ka asli desi zaiqa aap tak pohanchate hain. Fresh ingredients, traditional masalay aur dil se banaya gaya khana hamari pehchan hai.</p>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Quick Links</h4>
+        <div class="footer-links-list">
+          <a href="index.html" class="footer-link-item">Home</a>
+          <a href="about.html" class="footer-link-item">About Us</a>
+          <a href="menu.html" class="footer-link-item">Menu</a>
+          <a href="gallery.html" class="footer-link-item">Gallery</a>
+          <a href="reservation.html" class="footer-link-item">Reservation</a>
+          <a href="contact.html" class="footer-link-item">Contact Us</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4 class="footer-col-title">Contact Us</h4>
+        <div class="footer-contact-details">
+          <div class="footer-contact-line"><i class="fa-solid fa-location-dot"></i><span>Address: Main Tariq Road, Karachi</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-phone"></i><span>Phone: 021-34567890</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-envelope"></i><span>Email: info@zaikarestaurant.com</span></div>
+          <div class="footer-contact-line"><i class="fa-solid fa-clock"></i><span>Opening Hours: 12pm - 12am</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copyright">© 2026 Zaikaa Restaurant. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="booking_flow.js?v=2"></script>
+  <script>
+    (function () {
+      const ZB = window.ZaikaBooking;
+      const draft = ZB.loadDraft();
+
+      if (!draft.customer_name || !draft.phone || !draft.booking_date || !draft.booking_time) {
+        window.location.href = 'reservation.html';
+        return;
+      }
+
+      ZB.updateHeaderCartBadge(draft.cart);
+
+      const slotSummaryText = document.getElementById('slotSummaryText');
+      const slotWarning = document.getElementById('slotWarning');
+      const feedback = document.getElementById('tablePageFeedback');
+      const tablesGrid = document.getElementById('tablesGrid');
+      const tableSelectedBanner = document.getElementById('tableSelectedBanner');
+      const tableSelectedMeta = document.getElementById('tableSelectedMeta');
+      const btnTableNext = document.getElementById('btnTableNext');
+
+      let tables = [];
+      let reservedSlots = [];
+      let durationMinutes = 60;
+      let selectedTableNumber = draft.table_number ? Number(draft.table_number) : null;
+
+      slotSummaryText.textContent =
+        'Reservation for ' + draft.customer_name + ' • ' + draft.booking_date + ' at ' + ZB.formatTimeLabel(draft.booking_time);
+
+      function getMiniChairs(seats) {
+        if (seats <= 2) return ['mc-left', 'mc-right'];
+        return ['mc-top', 'mc-right', 'mc-bottom', 'mc-left'];
+      }
+
+      function updateSelectedDisplay(tbl) {
+        if (!tbl) {
+          tableSelectedBanner.style.display = 'none';
+          btnTableNext.disabled = true;
+          return;
+        }
+        tableSelectedMeta.textContent = 'Selected Table: Table ' + tbl.table_number + ' • Seating Capacity: ' + tbl.seats + ' Seats';
+        tableSelectedBanner.style.display = 'flex';
+        btnTableNext.disabled = false;
+      }
+
+      function renderTables() {
+        tablesGrid.innerHTML = '';
+        let availableCount = 0;
+
+        tables.forEach(function (tbl) {
+          const isBooked = ZB.isTableReservedForSlot(
+            reservedSlots,
+            tbl.table_number,
+            draft.booking_date,
+            draft.booking_time,
+            durationMinutes
+          );
+          if (!isBooked) availableCount++;
+
+          const isSelected = !isBooked && Number(selectedTableNumber) === Number(tbl.table_number);
+          const stateClass = isBooked ? 'is-booked' : (isSelected ? 'is-selected' : 'is-available');
+          const statusLabel = isBooked ? 'BOOKED' : (isSelected ? 'SELECTED' : 'AVAILABLE');
+
+          const chairsHtml = getMiniChairs(tbl.seats)
+            .map(function (c) { return '<span class="mini-chair ' + c + '" aria-hidden="true"></span>'; })
+            .join('');
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'simple-table-card ' + stateClass;
+          card.setAttribute('aria-label', 'Table ' + tbl.table_number + ', ' + tbl.seats + ' Seats, ' + statusLabel);
+
+          card.innerHTML =
+            '<div class="mini-table-graphic">' +
+              chairsHtml +
+              '<div class="mini-table-circle">' + (isBooked ? '&times;' : tbl.table_number) + '</div>' +
+            '</div>' +
+            '<div class="simple-table-info">' +
+              '<span class="simple-table-title">Table ' + tbl.table_number + '</span>' +
+              '<span class="simple-table-seats">' + tbl.seats + ' Seats</span>' +
+              '<span class="simple-table-badge">' + statusLabel + '</span>' +
+            '</div>';
+
+          card.addEventListener('click', function () {
+            if (isBooked) {
+              slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+              slotWarning.style.display = 'block';
+              slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              return;
+            }
+            slotWarning.style.display = 'none';
+            feedback.style.display = 'none';
+
+            selectedTableNumber = tbl.table_number;
+            const updated = ZB.loadDraft();
+            updated.table_number = tbl.table_number;
+            updated.table_seats = tbl.seats;
+            updated.table_zone = tbl.zone || 'Main Dining Hall';
+            ZB.saveDraft(updated);
+
+            renderTables();
+            updateSelectedDisplay(tbl);
+            tableSelectedBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+
+          tablesGrid.appendChild(card);
+        });
+
+        const selectedObj = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); });
+        updateSelectedDisplay(selectedObj || null);
+
+        if (availableCount === 0) {
+          slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+          slotWarning.style.display = 'block';
+        }
+      }
+
+      btnTableNext.addEventListener('click', function () {
+        if (!selectedTableNumber) {
+          feedback.textContent = 'Please select an available table first.';
+          feedback.className = 'booking-feedback booking-feedback-error';
+          feedback.style.display = 'block';
+          return;
+        }
+        window.location.href = 'select-menu.html';
+      });
+
+      async function refreshLiveStatuses(isInitial) {
+        const data = await ZB.fetchBookingSystemData();
+        tables = data.tables;
+        reservedSlots = data.reserved_slots;
+        durationMinutes = data.settings.booking_duration_minutes || 60;
+
+        if (selectedTableNumber && ZB.isTableReservedForSlot(reservedSlots, selectedTableNumber, draft.booking_date, draft.booking_time, durationMinutes)) {
+          selectedTableNumber = null;
+          const updated = ZB.loadDraft();
+          updated.table_number = null;
+          updated.table_seats = null;
+          ZB.saveDraft(updated);
+          if (!isInitial) {
+            slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+            slotWarning.style.display = 'block';
+          }
+        }
+
+        renderTables();
+      }
+
+      refreshLiveStatuses(true);
+      // Automatically update table status every 5 seconds for all users
+      setInterval(function () {
+        if (!document.hidden) {
+          refreshLiveStatuses(false);
+        }
+      }, 5000);
+    })();
+  </script>
+
+</body>
+</html>
