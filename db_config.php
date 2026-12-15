@@ -236,7 +236,7 @@ function checkIpBookingBlock(PDO $pdo, string $ip): array
         "SELECT block_reason,
                 TIMESTAMPDIFF(SECOND, NOW(), blocked_until) AS remaining_seconds
          FROM table_booking_attempts
-         WHERE ipaddress = :ip
+         WHERE ip_address = :ip
            AND blocked_until IS NOT NULL
            AND blocked_until > NOW()
          LIMIT 1"
@@ -271,13 +271,13 @@ function checkIpBookingBlock(PDO $pdo, string $ip): array
  *
  * @return array{blocked: bool, remaining_seconds: int, message: string, attempts: int}
  */
-function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = null): array
+function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $bookingId = null): array
 {
     $sel = $pdo->prepare(
         "SELECT id, booking_attempt,
                 TIMESTAMPDIFF(SECOND, booking_time, NOW()) AS elapsed_seconds
          FROM table_booking_attempts
-         WHERE ipaddress = :ip
+         WHERE ip_address = :ip
          LIMIT 1"
     );
     $sel->execute([':ip' => $ip]);
@@ -286,13 +286,13 @@ function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = nu
     if (!$row) {
         $ins = $pdo->prepare(
             "INSERT INTO table_booking_attempts
-             (signup_users_id, ipaddress, booking_time, booking_attempt, blocked_until, block_reason)
-             VALUES (:uid, :ip, NOW(), 1, NULL, NULL)"
+             (booking_id, ip_address, booking_time, booking_attempt, blocked_until, block_reason)
+             VALUES (:bid, :ip, NOW(), 1, NULL, NULL)"
         );
-        if ($signupUserId === null) {
-            $ins->bindValue(':uid', null, PDO::PARAM_NULL);
+        if ($bookingId === null) {
+            $ins->bindValue(':bid', null, PDO::PARAM_NULL);
         } else {
-            $ins->bindValue(':uid', $signupUserId, PDO::PARAM_INT);
+            $ins->bindValue(':bid', $bookingId, PDO::PARAM_INT);
         }
         $ins->bindValue(':ip', $ip, PDO::PARAM_STR);
         $ins->execute();
@@ -312,17 +312,17 @@ function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = nu
     if ($currentAttempts <= 0 || $elapsed >= 60) {
         $upd = $pdo->prepare(
             "UPDATE table_booking_attempts
-             SET signup_users_id = COALESCE(:uid, signup_users_id),
+             SET booking_id = COALESCE(:bid, booking_id),
                  booking_time = NOW(),
                  booking_attempt = 1,
                  blocked_until = NULL,
                  block_reason = NULL
              WHERE id = :id"
         );
-        if ($signupUserId === null) {
-            $upd->bindValue(':uid', null, PDO::PARAM_NULL);
+        if ($bookingId === null) {
+            $upd->bindValue(':bid', null, PDO::PARAM_NULL);
         } else {
-            $upd->bindValue(':uid', $signupUserId, PDO::PARAM_INT);
+            $upd->bindValue(':bid', $bookingId, PDO::PARAM_INT);
         }
         $upd->bindValue(':id', $id, PDO::PARAM_INT);
         $upd->execute();
@@ -340,16 +340,16 @@ function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = nu
     if ($newAttempts > 5) {
         $updBlock = $pdo->prepare(
             "UPDATE table_booking_attempts
-             SET signup_users_id = COALESCE(:uid, signup_users_id),
+             SET booking_id = COALESCE(:bid, booking_id),
                  booking_attempt = :attempts,
                  blocked_until = DATE_ADD(NOW(), INTERVAL 1 MINUTE),
                  block_reason = 'rate_limit'
              WHERE id = :id"
         );
-        if ($signupUserId === null) {
-            $updBlock->bindValue(':uid', null, PDO::PARAM_NULL);
+        if ($bookingId === null) {
+            $updBlock->bindValue(':bid', null, PDO::PARAM_NULL);
         } else {
-            $updBlock->bindValue(':uid', $signupUserId, PDO::PARAM_INT);
+            $updBlock->bindValue(':bid', $bookingId, PDO::PARAM_INT);
         }
         $updBlock->bindValue(':attempts', $newAttempts, PDO::PARAM_INT);
         $updBlock->bindValue(':id', $id, PDO::PARAM_INT);
@@ -365,14 +365,14 @@ function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = nu
 
     $updInc = $pdo->prepare(
         "UPDATE table_booking_attempts
-         SET signup_users_id = COALESCE(:uid, signup_users_id),
+         SET booking_id = COALESCE(:bid, booking_id),
              booking_attempt = :attempts
          WHERE id = :id"
     );
-    if ($signupUserId === null) {
-        $updInc->bindValue(':uid', null, PDO::PARAM_NULL);
+    if ($bookingId === null) {
+        $updInc->bindValue(':bid', null, PDO::PARAM_NULL);
     } else {
-        $updInc->bindValue(':uid', $signupUserId, PDO::PARAM_INT);
+        $updInc->bindValue(':bid', $bookingId, PDO::PARAM_INT);
     }
     $updInc->bindValue(':attempts', $newAttempts, PDO::PARAM_INT);
     $updInc->bindValue(':id', $id, PDO::PARAM_INT);
@@ -387,24 +387,41 @@ function recordTableBookingAttempt(PDO $pdo, string $ip, ?int $signupUserId = nu
 }
 
 /**
- * Temporarily blocks an IP for 1 minute when it already has a confirmed booking
- * and attempts to book another table.
+ * Links a confirmed booking_id onto the IP's attempt row in table_booking_attempts.
  */
-function blockIpForDuplicateBooking(PDO $pdo, string $ip, ?int $signupUserId = null): void
+function linkBookingToAttempt(PDO $pdo, string $ip, int $bookingId): void
 {
     $stmt = $pdo->prepare(
         "INSERT INTO table_booking_attempts
-         (signup_users_id, ipaddress, booking_time, booking_attempt, blocked_until, block_reason)
-         VALUES (:uid, :ip, NOW(), 1, DATE_ADD(NOW(), INTERVAL 1 MINUTE), 'duplicate_ip')
+         (booking_id, ip_address, booking_time, booking_attempt, blocked_until, block_reason)
+         VALUES (:bid, :ip, NOW(), 1, NULL, NULL)
          ON DUPLICATE KEY UPDATE
-           signup_users_id = COALESCE(VALUES(signup_users_id), signup_users_id),
+           booking_id = VALUES(booking_id)"
+    );
+    $stmt->bindValue(':bid', $bookingId, PDO::PARAM_INT);
+    $stmt->bindValue(':ip', $ip, PDO::PARAM_STR);
+    $stmt->execute();
+}
+
+/**
+ * Temporarily blocks an IP for 1 minute when it already has a confirmed booking
+ * and attempts to book another table.
+ */
+function blockIpForDuplicateBooking(PDO $pdo, string $ip, ?int $bookingId = null): void
+{
+    $stmt = $pdo->prepare(
+        "INSERT INTO table_booking_attempts
+         (booking_id, ip_address, booking_time, booking_attempt, blocked_until, block_reason)
+         VALUES (:bid, :ip, NOW(), 1, DATE_ADD(NOW(), INTERVAL 1 MINUTE), 'duplicate_ip')
+         ON DUPLICATE KEY UPDATE
+           booking_id = COALESCE(VALUES(booking_id), booking_id),
            blocked_until = DATE_ADD(NOW(), INTERVAL 1 MINUTE),
            block_reason = 'duplicate_ip'"
     );
-    if ($signupUserId === null) {
-        $stmt->bindValue(':uid', null, PDO::PARAM_NULL);
+    if ($bookingId === null) {
+        $stmt->bindValue(':bid', null, PDO::PARAM_NULL);
     } else {
-        $stmt->bindValue(':uid', $signupUserId, PDO::PARAM_INT);
+        $stmt->bindValue(':bid', $bookingId, PDO::PARAM_INT);
     }
     $stmt->bindValue(':ip', $ip, PDO::PARAM_STR);
     $stmt->execute();

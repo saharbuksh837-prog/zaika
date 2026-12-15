@@ -239,16 +239,21 @@ CREATE TABLE IF NOT EXISTS `booking_food_items` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- 10. Table: table_booking_attempts (IP-based rate limiting & 1-minute temporary blocking)
+-- Uses booking_id (FK -> bookings) and ip_address; no signup_users_id required.
 -- Persists independently of booking_sessions so hourly session resets never clear restrictions.
 CREATE TABLE IF NOT EXISTS `table_booking_attempts` (
   `id` INT(11) NOT NULL AUTO_INCREMENT,
-  `signup_users_id` INT(11) NULL DEFAULT NULL,
-  `ipaddress` VARCHAR(45) NOT NULL,
+  `booking_id` INT(11) NULL DEFAULT NULL,
+  `ip_address` VARCHAR(45) NOT NULL,
   `booking_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `booking_attempt` INT(11) NOT NULL DEFAULT 0,
   `blocked_until` TIMESTAMP NULL DEFAULT NULL,
   `block_reason` VARCHAR(50) NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_tba_ipaddress` (`ipaddress`),
-  KEY `idx_tba_blocked_until` (`blocked_until`)
+  UNIQUE KEY `uniq_tba_ip_address` (`ip_address`),
+  KEY `idx_tba_booking_id` (`booking_id`),
+  KEY `idx_tba_blocked_until` (`blocked_until`),
+  CONSTRAINT `fk_tba_booking`
+    FOREIGN KEY (`booking_id`) REFERENCES `bookings` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

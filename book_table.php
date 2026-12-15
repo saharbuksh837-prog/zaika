@@ -37,9 +37,6 @@ try {
     // 1. Hourly session management (auto-expires >60m sessions; NEVER resets bookings or IP restrictions)
     $sessionInfo = ensureActiveBookingSession($pdo, $ip);
     $activeSessionId = $sessionInfo['session_id'];
-    $signupUserId = isset($_SESSION['signup_users_id']) && is_numeric($_SESSION['signup_users_id'])
-        ? (int) $_SESSION['signup_users_id']
-        : null;
 
     // 1b. Backend IP block check from table_booking_attempts (persists across session expiry)
     $ipBlock = checkIpBookingBlock($pdo, $ip);
@@ -55,7 +52,7 @@ try {
     }
 
     // 1c. Backend rate limit (> 5 booking attempts within 1 minute -> 1-minute IP block)
-    $attemptCheck = recordTableBookingAttempt($pdo, $ip, $signupUserId);
+    $attemptCheck = recordTableBookingAttempt($pdo, $ip, null);
     if ($attemptCheck['blocked']) {
         sendJsonResponse([
             'success' => false,
@@ -77,7 +74,7 @@ try {
     $preIpCheck->execute([':ip' => $ip]);
     $preExistingIp = $preIpCheck->fetch();
     if ($preExistingIp) {
-        blockIpForDuplicateBooking($pdo, $ip, $signupUserId);
+        blockIpForDuplicateBooking($pdo, $ip, (int) $preExistingIp['id']);
         sendJsonResponse([
             'success' => false,
             'blocked' => true,
@@ -305,7 +302,7 @@ try {
 
     if ($existingIp) {
         $pdo->rollBack();
-        blockIpForDuplicateBooking($pdo, $ip, $signupUserId);
+        blockIpForDuplicateBooking($pdo, $ip, (int) $existingIp['id']);
         sendJsonResponse([
             'success' => false,
             'blocked' => true,
@@ -388,8 +385,9 @@ try {
         ':rcount' => (int) $tableOption['table_count'],
     ]);
 
-    // 9d-2. Sync restaurant_tables.booking_status -> BOOKED in database
+    // 9d-2. Sync restaurant_tables.booking_status -> BOOKED & link booking_id to table_booking_attempts
     syncRestaurantTableStatus($pdo, $tableNumber);
+    linkBookingToAttempt($pdo, $ip, $bookingId);
 
     // 9e. Insert selected food items into booking_food_items (linked to bookings and menu_items)
     if (!empty($validatedFoodItems)) {
