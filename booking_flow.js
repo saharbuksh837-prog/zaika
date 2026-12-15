@@ -195,16 +195,7 @@
     let slots = [];
     let slotsChanged = false;
     const rawSlots = localStorage.getItem(STATIC_SLOTS_KEY);
-    if (rawSlots === null) {
-      const todayStr = getTodayString();
-      slots = [
-        { table_number: 3, table_option_id: 4, booking_date: todayStr, booking_time: '20:00:00', status: 'Reserved' }
-      ];
-      if (isSlotExpired(todayStr, '20:00:00', dur)) {
-        slots = [];
-      }
-      try { localStorage.setItem(STATIC_SLOTS_KEY, JSON.stringify(slots)); } catch (e) {}
-    } else {
+    if (rawSlots !== null) {
       try {
         const parsed = JSON.parse(rawSlots || '[]');
         if (Array.isArray(parsed)) {
@@ -252,17 +243,66 @@
     params.push('_t=' + Date.now());
     const url = 'get_tables.php?' + params.join('&');
 
+    let res;
     try {
-      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || contentType.indexOf('application/json') === -1) {
-        throw new Error('PHP endpoint unavailable');
-      }
-      const data = await res.json();
-      if (!data.success) throw new Error(data.message || 'Load failed');
+      res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+    } catch (networkErr) {
+      // Transient network error on an active backend: never fabricate available tables
       return {
         isStaticHost: false,
-        tables: data.tables || FALLBACK_TABLES.slice(),
+        backendError: true,
+        errorMessage: 'Unable to load live table availability right now. Retrying...',
+        tables: [],
+        table_options: FALLBACK_OPTIONS.slice(),
+        reserved_slots: [],
+        time_slots: buildDefaultTimeSlots(),
+        menu_items: FALLBACK_MENU.slice(),
+        settings: {
+          opening_hour: '12:00',
+          closing_hour: '23:00',
+          booking_duration_minutes: 60,
+          max_party_size: 50,
+          advance_booking_days: 30,
+          today: getTodayString(),
+          max_date: addDays(getTodayString(), 30)
+        }
+      };
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.indexOf('application/json') !== -1) {
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        data = null;
+      }
+      if (!res.ok || !data || !data.success) {
+        // Real PHP backend returned an error — never invent fake available tables
+        return {
+          isStaticHost: false,
+          backendError: true,
+          errorMessage: (data && data.message) ? data.message : 'Unable to load live table availability right now. Retrying...',
+          tables: [],
+          table_options: FALLBACK_OPTIONS.slice(),
+          reserved_slots: [],
+          time_slots: buildDefaultTimeSlots(),
+          menu_items: FALLBACK_MENU.slice(),
+          settings: {
+            opening_hour: '12:00',
+            closing_hour: '23:00',
+            booking_duration_minutes: 60,
+            max_party_size: 50,
+            advance_booking_days: 30,
+            today: getTodayString(),
+            max_date: addDays(getTodayString(), 30)
+          }
+        };
+      }
+      return {
+        isStaticHost: false,
+        backendError: false,
+        tables: data.tables || [],
         table_options: data.table_options || FALLBACK_OPTIONS.slice(),
         reserved_slots: data.reserved_slots || [],
         time_slots: data.time_slots || buildDefaultTimeSlots(),
@@ -277,38 +317,40 @@
           max_date: addDays(getTodayString(), 30)
         }, data.settings || {})
       };
-    } catch (e) {
-      const todayStr = getTodayString();
-      const durationMinutes = 60;
-      const activeSlots = pruneExpiredStaticState(durationMinutes);
-      const staticTables = FALLBACK_TABLES.map(function (t) {
-        const isBooked = (opts.booking_date && opts.booking_time)
-          ? isTableReservedForSlot(activeSlots, t.table_number, opts.booking_date, opts.booking_time, durationMinutes)
-          : activeSlots.some(function (rs) { return Number(rs.table_number) === Number(t.table_number); });
-        return Object.assign({}, t, {
-          booking_status: isBooked ? 'BOOKED' : 'AVAILABLE',
-          is_booked: isBooked,
-          slot_status: isBooked ? 'BOOKED' : 'AVAILABLE'
-        });
-      });
-      return {
-        isStaticHost: true,
-        tables: staticTables,
-        table_options: FALLBACK_OPTIONS.slice(),
-        reserved_slots: activeSlots,
-        time_slots: buildDefaultTimeSlots(),
-        menu_items: FALLBACK_MENU.slice(),
-        settings: {
-          opening_hour: '12:00',
-          closing_hour: '23:00',
-          booking_duration_minutes: durationMinutes,
-          max_party_size: 50,
-          advance_booking_days: 30,
-          today: todayStr,
-          max_date: addDays(todayStr, 30)
-        }
-      };
     }
+
+    // Static host fallback when server-side PHP endpoints are unavailable
+    const todayStr = getTodayString();
+    const durationMinutes = 60;
+    const activeSlots = pruneExpiredStaticState(durationMinutes);
+    const staticTables = FALLBACK_TABLES.map(function (t) {
+      const isBooked = (opts.booking_date && opts.booking_time)
+        ? isTableReservedForSlot(activeSlots, t.table_number, opts.booking_date, opts.booking_time, durationMinutes)
+        : activeSlots.some(function (rs) { return Number(rs.table_number) === Number(t.table_number); });
+      return Object.assign({}, t, {
+        booking_status: isBooked ? 'BOOKED' : 'AVAILABLE',
+        is_booked: isBooked,
+        slot_status: isBooked ? 'BOOKED' : 'AVAILABLE'
+      });
+    });
+    return {
+      isStaticHost: true,
+      backendError: false,
+      tables: staticTables,
+      table_options: FALLBACK_OPTIONS.slice(),
+      reserved_slots: activeSlots,
+      time_slots: buildDefaultTimeSlots(),
+      menu_items: FALLBACK_MENU.slice(),
+      settings: {
+        opening_hour: '12:00',
+        closing_hour: '23:00',
+        booking_duration_minutes: durationMinutes,
+        max_party_size: 50,
+        advance_booking_days: 30,
+        today: todayStr,
+        max_date: addDays(todayStr, 30)
+      }
+    };
   }
 
   function updateHeaderCartBadge(cart) {

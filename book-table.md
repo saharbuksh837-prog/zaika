@@ -1,4 +1,4 @@
-<!-- ZAIKAA RESTAURANT – TABLE BOOKING SYSTEM -->
+ZAIKAA RESTAURANT – TABLE BOOKING SYSTEM
 
 database name: zaika2_db
 
@@ -80,11 +80,8 @@ show the selected table number and seating capacity clearly.
 
 add a button (next) with golden background, dark green text, and padding 12px 25px. when customers select an available table and click next, save the selected table and open the food menu section.
 
-
-
-
-
 make the table selection design completely different from the previous restaurant booking design while keeping the same dark green and golden colour combination, headings, typography, and booking functionality.
+
 <!-- food-menu-section -->
 
 create a beautiful food menu section with a cream background and a heading (our delicious food menu) in dark green colour, font size 35px, and font family georgia.
@@ -151,7 +148,7 @@ add another button (back to home) with dark green background and white text.
 
 <!-- booking-system-functionality -->
 
-connect the complete booking system with the database named zaikaa_db.
+connect the complete booking system with the database named zaika2_db.
 
 save customer information, booking date, booking time, selected table, and food order in the database.
 
@@ -205,6 +202,29 @@ create a booking_food_items table to store selected food items, booking ids, qua
 
 connect all tables properly using primary keys and foreign keys.
 
+<!-- RESTAURANT TABLE DATABASE INSERTION -->
+
+create and insert all 10 restaurant tables into the restaurant_tables database table automatically if they do not already exist.
+
+use the following exact table data:
+
+table 1: 2 seats
+table 2: 2 seats
+table 3: 4 seats
+table 4: 4 seats
+table 5: 4 seats
+table 6: 6 seats
+table 7: 6 seats
+table 8: 8 seats
+table 9: 8 seats
+table 10: 10 seats
+
+use table_number and seating_capacity columns.
+
+ensure table numbers are unique and use safe insert or update logic so existing table records and bookings are never duplicated or deleted.
+
+load all 10 tables from the database when the table selection section opens. do not use hardcoded frontend table data.
+
 <!-- table-booking-security-and-rate-limiting-system -->
 
 create a database table named table_booking_attempts with the following fields: id (int, auto_increment primary key), booking_id (int), ip_address (varchar(45)), booking_time (timestamp), and booking_attempt (int). do not use signup_users_id because customer signup is not required.
@@ -225,7 +245,7 @@ keep all existing bookings safe in the database. booking restrictions must not r
 
 <!-- table booking status -->
 
-when a customer successfully books a table, show that table as booked in red for all other customers.
+when a customer successfully books a table, show that table as booked in red for all customers.
 
 automatically update table availability from the database whenever someone opens the table selection section.
 
@@ -235,20 +255,36 @@ if a booking is cancelled or its reservation time expires, automatically make th
 
 keep table statuses updated for everyone without requiring a manual page refresh.
 
+<!-- ALERT BOX DESIGN AND PRIVACY -->
 
-Alert Fix: Replace all JavaScript alert() messages with custom website popups. Remove GitHub username, Gmail, and website domain from alert headings. Show only the required message and an OK button. Keep all existing booking, IP blocking, validation, and database functionality unchanged.
+replace all javascript alert() messages with custom website popups.
 
+use a simple, clean and professional popup with a white background, thin golden border, dark green text, and only an ok button.
 
-<!-- LIVE TABLE BOOKING STATUS -->
+remove github username, gmail address, website domain, repository name, developer account name, and all private technical information from customer-facing alert headings and messages.
 
-when a customer books a table, save its status in the database immediately.
+show only clear, customer-friendly booking messages.
 
-show a red "BOOKED" label to all other visitors and disable that table.
+<!-- LIVE TABLE BOOKING STATUS FOR ALL VISITORS -->
 
-show green "AVAILABLE" for free tables and golden "SELECTED" for the chosen table.
+when a customer successfully books a table, immediately save its reservation status in the database.
 
-update table statuses automatically using ajax polling without page refresh.
+when another customer opens the table selection section, fetch the latest table records and reservation data directly from the database.
 
-make cancelled or expired bookings available again.
+if table 3 is already booked, show a clearly visible red "BOOKED" label directly beside table 3 for every visitor.
 
-always check availability on the backend and prevent duplicate or overlapping bookings.
+show green "AVAILABLE" labels for free tables and a golden "SELECTED" label for the customer's chosen table.
+
+disable all booked tables so they cannot be selected.
+
+update table statuses automatically for all visitors using ajax polling without requiring a manual page refresh.
+
+when a booking is cancelled or its complete reservation duration expires, automatically make the table available again if no other active reservation exists.
+
+always verify the latest availability on the backend before confirming a booking.
+
+prevent duplicate and overlapping reservations, including when two customers try to book the same table at almost the same time.
+
+IMPORTANT: never show an already-booked table as available to another customer. the booked status must always come from the database, not from frontend-only data.
+
+keep all previous booking records safe. never delete existing booking history.

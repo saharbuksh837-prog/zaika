@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Select Your Table - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -141,6 +141,14 @@
     </div>
   </section>
 
+  <!-- CUSTOM WEBSITE NOTIFICATION MODAL (WHITE BG, THIN GOLDEN BORDER, DARK GREEN TEXT, OK BUTTON ONLY) -->
+  <div id="zaikaaNoticeBackdrop" class="zaikaa-notice-backdrop no-print" role="alertdialog" aria-modal="true" aria-labelledby="zaikaaNoticeMessage">
+    <div class="zaikaa-notice-modal">
+      <p id="zaikaaNoticeMessage" class="zaikaa-notice-message"></p>
+      <button type="button" id="zaikaaNoticeOkBtn" class="zaikaa-notice-ok-btn">OK</button>
+    </div>
+  </div>
+
   <!-- FOOTER -->
   <footer class="site-footer">
     <div class="footer-top">
@@ -174,7 +182,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=4"></script>
+  <script src="booking_flow.js?v=5"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -200,6 +208,29 @@
       const sdpTime = document.getElementById('sdpTime');
       const sdpStatus = document.getElementById('sdpStatus');
       const btnTableNext = document.getElementById('btnTableNext');
+      const noticeBackdrop = document.getElementById('zaikaaNoticeBackdrop');
+      const noticeMessage = document.getElementById('zaikaaNoticeMessage');
+      const noticeOkBtn = document.getElementById('zaikaaNoticeOkBtn');
+
+      function showNoticeModal(msg) {
+        noticeMessage.textContent = msg;
+        noticeBackdrop.classList.add('open');
+        noticeOkBtn.focus();
+      }
+
+      function closeNoticeModal() {
+        noticeBackdrop.classList.remove('open');
+      }
+
+      noticeOkBtn.addEventListener('click', closeNoticeModal);
+      noticeBackdrop.addEventListener('click', function (e) {
+        if (e.target === noticeBackdrop) closeNoticeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && noticeBackdrop.classList.contains('open')) {
+          closeNoticeModal();
+        }
+      });
 
       let tables = [];
       let reservedSlots = [];
@@ -312,12 +343,16 @@
 
         // Verify live backend availability before proceeding to food menu
         btnTableNext.disabled = true;
-        await refreshLiveStatuses(false);
+        const ok = await refreshLiveStatuses(false);
+        if (!ok) {
+          showNoticeModal('Unable to verify live table availability right now. Please try again in a moment.');
+          return;
+        }
         const chosenTable = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); });
         if (!chosenTable || isTableCurrentlyBooked(chosenTable)) {
           slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
           slotWarning.style.display = 'block';
-          slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          showNoticeModal(ZB.SLOT_WARNING_TEXT);
           return;
         }
 
@@ -325,13 +360,22 @@
       });
 
       async function refreshLiveStatuses(isInitial) {
-        if (isPolling) return;
+        if (isPolling) return true;
         isPolling = true;
         try {
           const data = await ZB.fetchBookingSystemData({
             booking_date: draft.booking_date,
             booking_time: draft.booking_time
           });
+          if (data.backendError) {
+            feedback.textContent = data.errorMessage || 'Unable to load live table availability right now. Retrying...';
+            feedback.className = 'booking-feedback booking-feedback-error';
+            feedback.style.display = 'block';
+            btnTableNext.disabled = true;
+            return false;
+          }
+
+          feedback.style.display = 'none';
           tables = data.tables;
           reservedSlots = data.reserved_slots;
           durationMinutes = data.settings.booking_duration_minutes || 60;
@@ -350,6 +394,7 @@
           }
 
           renderVerticalList();
+          return true;
         } finally {
           isPolling = false;
         }

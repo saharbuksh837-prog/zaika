@@ -43,15 +43,17 @@ try {
         $hasSlotFilter = true;
     }
 
-    // Fetch all active non-expired reserved slots
+    // Fetch all active non-expired reserved slots backed by Confirmed bookings in zaika2_db
     $slotStmt = $pdo->prepare(
         "SELECT rs.id, rs.booking_id, rs.booking_date, rs.booking_time,
                 rs.table_option_id, rs.restaurant_table_id, rs.table_number,
                 rs.reserved_count, rs.status,
                 t.table_name
          FROM reserved_slots rs
+         INNER JOIN bookings b ON b.id = rs.booking_id
          INNER JOIN table_options t ON t.id = rs.table_option_id
          WHERE rs.status = 'Reserved'
+           AND b.status = 'Confirmed'
            AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur MINUTE) > NOW()
          ORDER BY rs.booking_date ASC, rs.booking_time ASC"
     );
@@ -59,16 +61,18 @@ try {
     $slotStmt->execute();
     $reservedSlots = $slotStmt->fetchAll();
 
-    // Backend-computed booked table set for requested date & time slot (prevents stale/overlapping UI)
+    // Backend-computed booked table set for requested date & time slot directly from DB
     $bookedTableNums = [];
     if ($hasSlotFilter) {
         $bookedStmt = $pdo->prepare(
-            "SELECT DISTINCT table_number
-             FROM reserved_slots
-             WHERE status = 'Reserved'
-               AND booking_date = :bdate
-               AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur1 MINUTE) > NOW()
-               AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(booking_date, booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2"
+            "SELECT DISTINCT rs.table_number
+             FROM reserved_slots rs
+             INNER JOIN bookings b ON b.id = rs.booking_id
+             WHERE rs.status = 'Reserved'
+               AND b.status = 'Confirmed'
+               AND rs.booking_date = :bdate
+               AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur1 MINUTE) > NOW()
+               AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(rs.booking_date, rs.booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2"
         );
         $bookedStmt->bindValue(':bdate', $reqDate, PDO::PARAM_STR);
         $bookedStmt->bindValue(':dur1', $durationMinutes, PDO::PARAM_INT);

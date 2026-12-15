@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Confirm Your Booking - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -242,7 +242,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=4"></script>
+  <script src="booking_flow.js?v=5"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -545,6 +545,11 @@
           booking_date: draft.booking_date,
           booking_time: draft.booking_time
         });
+        if (data.backendError) {
+          showError(data.errorMessage || 'Unable to verify live table availability right now. Retrying...');
+          btnConfirmBooking.disabled = true;
+          return;
+        }
         menuItems = data.menu_items;
         reservedSlots = data.reserved_slots;
         isStaticHost = data.isStaticHost;
@@ -555,6 +560,7 @@
           showError(ZB.SLOT_WARNING_TEXT);
           btnConfirmBooking.disabled = true;
         } else {
+          feedback.style.display = 'none';
           btnConfirmBooking.disabled = false;
         }
       }

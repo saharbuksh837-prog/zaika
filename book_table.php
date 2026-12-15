@@ -222,7 +222,7 @@ try {
         $customPersons = (int) $customPersonsRaw;
     }
 
-    // 8. Validate optional food items directly against menu_items table in zaikaa_db
+    // 8. Validate optional food items directly against menu_items table in zaika2_db
     $validatedFoodItems = [];
     $foodTotal = 0.0;
 
@@ -330,13 +330,15 @@ try {
 
     // 9b. Block already reserved table for same or overlapping non-expired time window
     $slotCheck = $pdo->prepare(
-        "SELECT id, booking_time
-         FROM reserved_slots
-         WHERE table_number = :tnum
-           AND booking_date = :bdate
-           AND status = 'Reserved'
-           AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur1 MINUTE) > NOW()
-           AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(booking_date, booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2
+        "SELECT rs.id, rs.booking_time
+         FROM reserved_slots rs
+         INNER JOIN bookings b ON b.id = rs.booking_id
+         WHERE rs.table_number = :tnum
+           AND rs.booking_date = :bdate
+           AND rs.status = 'Reserved'
+           AND b.status = 'Confirmed'
+           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur1 MINUTE) > NOW()
+           AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(rs.booking_date, rs.booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2
          LIMIT 1
          FOR UPDATE"
     );
