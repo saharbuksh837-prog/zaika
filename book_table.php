@@ -31,6 +31,9 @@ $foodItemsJson = trim((string) ($_POST['food_items'] ?? '[]'));
 try {
     $pdo = getDbConnection();
 
+    // 0. Automatically release any expired table reservations (BOOKED -> AVAILABLE)
+    releaseExpiredReservations($pdo);
+
     // 1. Hourly session management (auto-expires >60m sessions; NEVER resets bookings or IP restrictions)
     $sessionInfo = ensureActiveBookingSession($pdo, $ip);
     $activeSessionId = $sessionInfo['session_id'];
@@ -183,10 +186,10 @@ try {
     $restaurantTableId = (int) $selectedTable['id'];
     $tableCapacity = (int) $selectedTable['seating_capacity'];
 
-    // 7. Validate table_option_id (auto-match by capacity if omitted)
+    // 7. Validate table_option_id (auto-match by capacity among non-custom options if omitted)
     if ($tableOptionId <= 0) {
         $mapOpt = $pdo->prepare(
-            "SELECT id FROM table_options WHERE status = 1 AND seats >= :seats ORDER BY seats ASC, id ASC LIMIT 1"
+            "SELECT id FROM table_options WHERE status = 1 AND is_custom = 0 AND seats >= :seats ORDER BY seats ASC, id ASC LIMIT 1"
         );
         $mapOpt->execute([':seats' => $tableCapacity]);
         $mapped = $mapOpt->fetch();

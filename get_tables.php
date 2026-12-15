@@ -13,10 +13,14 @@ $ip = getClientIp();
 try {
     $pdo = getDbConnection();
 
+    // Automatically release expired table reservations (BOOKED -> AVAILABLE)
+    releaseExpiredReservations($pdo);
+
     // Automatically expire >60m sessions and ensure an active session record
     $sessionInfo = ensureActiveBookingSession($pdo, $ip);
     $settings = getBookingSettings($pdo);
     $timeSlots = generateTimeSlots($settings);
+    $durationMinutes = max(15, (int) ($settings['booking_duration_minutes'] ?? 60));
 
     $advanceDays = max(1, (int) ($settings['advance_booking_days'] ?? 30));
     $dateStmt = $pdo->prepare(
@@ -77,8 +81,8 @@ try {
         ];
     }
 
-    // Fetch all active upcoming reserved slots (today onward)
-    $slotStmt = $pdo->query(
+    // Fetch all active non-expired reserved slots
+    $slotStmt = $pdo->prepare(
         "SELECT rs.id, rs.booking_id, rs.booking_date, rs.booking_time,
                 rs.table_option_id, rs.restaurant_table_id, rs.table_number,
                 rs.reserved_count, rs.status,
@@ -86,17 +90,19 @@ try {
          FROM reserved_slots rs
          INNER JOIN table_options t ON t.id = rs.table_option_id
          WHERE rs.status = 'Reserved'
-           AND rs.booking_date >= CURDATE()
+           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur MINUTE) > NOW()
          ORDER BY rs.booking_date ASC, rs.booking_time ASC"
     );
+    $slotStmt->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $slotStmt->execute();
     $reservedSlots = $slotStmt->fetchAll();
 
-    // Check if this IP address already has a booking
+    // Check if this IP address already has an active Confirmed booking
     $ipStmt = $pdo->prepare(
         "SELECT booking_code, booking_date, booking_time, table_number, status
          FROM bookings
          WHERE ip_address = :ip
-           AND status NOT IN ('Cancelled', 'cancelled')
+           AND status = 'Confirmed'
          ORDER BY id DESC
          LIMIT 1"
     );

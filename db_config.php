@@ -410,11 +410,61 @@ function blockIpForDuplicateBooking(PDO $pdo, string $ip, ?int $signupUserId = n
     $stmt->execute();
 }
 
+/**
+ * Automatically releases expired table reservations whose booking date + time + duration
+ * has passed NOW(). Preserves all historical bookings (marks them Completed) and updates
+ * restaurant_tables.booking_status from BOOKED to AVAILABLE whenever no active reservation remains.
+ */
+function releaseExpiredReservations(PDO $pdo): void
+{
+    $settings = getBookingSettings($pdo);
+    $durationMinutes = max(15, (int) ($settings['booking_duration_minutes'] ?? 60));
+
+    // 1. Mark expired reserved_slots as Completed (do not delete historical slots)
+    $expSlots = $pdo->prepare(
+        "UPDATE reserved_slots
+         SET status = 'Completed'
+         WHERE status = 'Reserved'
+           AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur MINUTE) <= NOW()"
+    );
+    $expSlots->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $expSlots->execute();
+
+    // 2. Mark expired Confirmed bookings as Completed (preserve booking records safely)
+    $expBookings = $pdo->prepare(
+        "UPDATE bookings
+         SET status = 'Completed', updated_at = NOW()
+         WHERE status = 'Confirmed'
+           AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur MINUTE) <= NOW()"
+    );
+    $expBookings->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $expBookings->execute();
+
+    // 3. Automatically flip expired BOOKED tables back to AVAILABLE in restaurant_tables
+    $syncAll = $pdo->prepare(
+        "UPDATE restaurant_tables rt
+         SET booking_status = CASE
+           WHEN EXISTS (
+             SELECT 1 FROM reserved_slots rs
+             WHERE rs.table_number = rt.table_number
+               AND rs.status = 'Reserved'
+               AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur MINUTE) > NOW()
+           ) THEN 'BOOKED'
+           ELSE 'AVAILABLE'
+         END"
+    );
+    $syncAll->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $syncAll->execute();
+}
+
 function syncRestaurantTableStatus(PDO $pdo, int $tableNumber): void
 {
     if ($tableNumber <= 0) {
         return;
     }
+    $settings = getBookingSettings($pdo);
+    $durationMinutes = max(15, (int) ($settings['booking_duration_minutes'] ?? 60));
+
     $upd = $pdo->prepare(
         "UPDATE restaurant_tables
          SET booking_status = CASE
@@ -422,16 +472,16 @@ function syncRestaurantTableStatus(PDO $pdo, int $tableNumber): void
              SELECT 1 FROM reserved_slots
              WHERE table_number = :tnum1
                AND status = 'Reserved'
-               AND booking_date >= CURDATE()
+               AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur MINUTE) > NOW()
            ) THEN 'BOOKED'
            ELSE 'AVAILABLE'
          END
          WHERE table_number = :tnum2"
     );
-    $upd->execute([
-        ':tnum1' => $tableNumber,
-        ':tnum2' => $tableNumber,
-    ]);
+    $upd->bindValue(':tnum1', $tableNumber, PDO::PARAM_INT);
+    $upd->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $upd->bindValue(':tnum2', $tableNumber, PDO::PARAM_INT);
+    $upd->execute();
 }
 
 function sendJsonResponse(array $payload, int $statusCode = 200): void

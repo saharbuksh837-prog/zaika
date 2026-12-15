@@ -142,6 +142,15 @@
     return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
   }
 
+  function isSlotExpired(dateStr, timeVal, durationMinutes) {
+    const dur = durationMinutes || 60;
+    const tClean = String(timeVal || '00:00:00').slice(0, 8);
+    const start = new Date(String(dateStr) + 'T' + (tClean.length === 5 ? tClean + ':00' : tClean));
+    if (isNaN(start.getTime())) return false;
+    const expiresAt = start.getTime() + dur * 60 * 1000;
+    return expiresAt <= Date.now();
+  }
+
   function isTableReservedForSlot(reservedSlots, tableNum, dateStr, timeVal, durationMinutes) {
     const dur = durationMinutes || 60;
     const reqMin = timeToMinutes(timeVal);
@@ -149,6 +158,7 @@
       if (Number(rs.table_number) !== Number(tableNum)) return false;
       if (String(rs.booking_date) !== String(dateStr)) return false;
       if (String(rs.status).toLowerCase() !== 'reserved') return false;
+      if (isSlotExpired(rs.booking_date, rs.booking_time, dur)) return false;
       const slotMin = timeToMinutes(rs.booking_time);
       return Math.abs(slotMin - reqMin) < dur;
     });
