@@ -31,9 +31,60 @@ $foodItemsJson = trim((string) ($_POST['food_items'] ?? '[]'));
 try {
     $pdo = getDbConnection();
 
-    // 1. Hourly session management (auto-expires >60m sessions; preserves existing bookings)
+    // 1. Hourly session management (auto-expires >60m sessions; NEVER resets bookings or IP restrictions)
     $sessionInfo = ensureActiveBookingSession($pdo, $ip);
     $activeSessionId = $sessionInfo['session_id'];
+    $signupUserId = isset($_SESSION['signup_users_id']) && is_numeric($_SESSION['signup_users_id'])
+        ? (int) $_SESSION['signup_users_id']
+        : null;
+
+    // 1b. Backend IP block check from table_booking_attempts (persists across session expiry)
+    $ipBlock = checkIpBookingBlock($pdo, $ip);
+    if ($ipBlock['blocked']) {
+        sendJsonResponse([
+            'success' => false,
+            'blocked' => true,
+            'duplicate_ip' => ($ipBlock['reason'] === 'duplicate_ip'),
+            'remaining_seconds' => $ipBlock['remaining_seconds'],
+            'alert_message' => $ipBlock['message'],
+            'message' => $ipBlock['message'],
+        ], 429);
+    }
+
+    // 1c. Backend rate limit (> 5 booking attempts within 1 minute -> 1-minute IP block)
+    $attemptCheck = recordTableBookingAttempt($pdo, $ip, $signupUserId);
+    if ($attemptCheck['blocked']) {
+        sendJsonResponse([
+            'success' => false,
+            'blocked' => true,
+            'remaining_seconds' => $attemptCheck['remaining_seconds'],
+            'alert_message' => $attemptCheck['message'],
+            'message' => $attemptCheck['message'],
+        ], 429);
+    }
+
+    // 1d. Allow only ONE confirmed booking per IP address; block IP for 1 minute on duplicate try
+    $preIpCheck = $pdo->prepare(
+        "SELECT id, booking_code
+         FROM bookings
+         WHERE ip_address = :ip
+           AND status = 'Confirmed'
+         LIMIT 1"
+    );
+    $preIpCheck->execute([':ip' => $ip]);
+    $preExistingIp = $preIpCheck->fetch();
+    if ($preExistingIp) {
+        blockIpForDuplicateBooking($pdo, $ip, $signupUserId);
+        sendJsonResponse([
+            'success' => false,
+            'blocked' => true,
+            'duplicate_ip' => true,
+            'remaining_seconds' => 60,
+            'existing_booking_code' => (string) $preExistingIp['booking_code'],
+            'alert_message' => 'You have already booked a table. Please try again later.',
+            'message' => 'You have already booked a table. Please try again later.',
+        ], 409);
+    }
 
     // 2. Load settings from booking_settings
     $settings = getBookingSettings($pdo);
@@ -237,12 +288,12 @@ try {
     // 9. Atomic transaction: verify IP address & overlapping table slot before saving
     $pdo->beginTransaction();
 
-    // 9a. Block duplicate IP reservations
+    // 9a. Re-verify inside transaction: allow only one confirmed booking per IP address
     $ipCheck = $pdo->prepare(
         "SELECT id, booking_code, booking_date, booking_time
          FROM bookings
          WHERE ip_address = :ip
-           AND status NOT IN ('Cancelled', 'cancelled')
+           AND status = 'Confirmed'
          LIMIT 1
          FOR UPDATE"
     );
@@ -251,11 +302,15 @@ try {
 
     if ($existingIp) {
         $pdo->rollBack();
+        blockIpForDuplicateBooking($pdo, $ip, $signupUserId);
         sendJsonResponse([
             'success' => false,
+            'blocked' => true,
             'duplicate_ip' => true,
+            'remaining_seconds' => 60,
             'existing_booking_code' => (string) $existingIp['booking_code'],
-            'message' => 'A booking has already been made from your IP address (' . $existingIp['booking_code'] . '). Duplicate reservations from the same IP address are not allowed.',
+            'alert_message' => 'You have already booked a table. Please try again later.',
+            'message' => 'You have already booked a table. Please try again later.',
         ], 409);
     }
 

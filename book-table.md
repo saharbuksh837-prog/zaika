@@ -173,7 +173,7 @@ Connect all tables properly using primary keys and foreign keys.
 
 
 
-
+<!-- 
 After selecting a table, users must choose their preferred booking date and time. Show already reserved dates and time slots, and make unavailable slots unselectable. Display this warning in red: "Please select another date or time for booking this table."
 
 Then ask for the customer's full name and phone number.
@@ -186,4 +186,7 @@ Also, add a message box on the Home Page for customers to request booking change
 
 Automatically reset session IDs every hour to allow fresh booking sessions for new users. Keep all existing bookings strong in the database. Ensure duplicate bookings are blocked, dates and times are checked before saving, and all security checks happen on the backend.
 
-When a customer books a table, show a red "BOOKED" label on that table so other customers can easily see it is unavailable. Show a green "AVAILABLE" label on tables that are free. Update table status automatically for all users. If a table is already booked for a selected date and time, other customers cannot book it. If a booking is cancelled, show the table as available again. Make sure all updates are saved in the database.
+When a customer books a table, show a red "BOOKED" label on that table so other customers can easily see it is unavailable. Show a green "AVAILABLE" label on tables that are free. Update table status automatically for all users. If a table is already booked for a selected date and time, other customers cannot book it. If a booking is cancelled, show the table as available again. Make sure all updates are saved in the database. -->
+
+
+Create a database table named table_booking_attempts with fields: id (INT, AUTO_INCREMENT), signup_users_id (INT), ipaddress (VARCHAR), booking_time (TIMESTAMP), and booking_attempt (INT). When a customer books a table, check their IP address and existing booking records in the database. Allow only one confirmed booking per IP address. If the same IP tries to book another table, show an alert saying "You have already booked a table. Please try again later." and temporarily block that IP for 1 minute. If a customer tries to book more than 5 times within 1 minute, block their IP for 1 minute and show an alert saying "Please try again after 1 minute." If a table is successfully booked, display a red "BOOKED" label on that table for all other customers. Available tables should show a green "AVAILABLE" label. If a booking is cancelled, update its status and make the table available again if no other reservation exists. Apply all rate limits, duplicate booking checks, IP verification, and security rules on the backend. Keep all existing bookings safe in the database. Booking restrictions must not reset when the session expires.

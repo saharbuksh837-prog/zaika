@@ -358,6 +358,55 @@
       });
 
       function handleStaticConfirm() {
+        const nowMs = Date.now();
+        const STATIC_ATTEMPT_KEY = 'zaika_v4_static_attempts';
+        let attemptRec = { start: nowMs, count: 0, blockedUntil: 0, reason: '' };
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STATIC_ATTEMPT_KEY) || 'null');
+          if (parsed) attemptRec = parsed;
+        } catch (e) {}
+
+        if (attemptRec.blockedUntil && attemptRec.blockedUntil > nowMs) {
+          const msg = attemptRec.reason === 'duplicate_ip'
+            ? 'You have already booked a table. Please try again later.'
+            : 'Please try again after 1 minute.';
+          showError(msg);
+          alert(msg);
+          return;
+        }
+
+        if (nowMs - attemptRec.start >= 60000) {
+          attemptRec.start = nowMs;
+          attemptRec.count = 1;
+        } else {
+          attemptRec.count += 1;
+        }
+
+        if (attemptRec.count > 5) {
+          attemptRec.blockedUntil = nowMs + 60000;
+          attemptRec.reason = 'rate_limit';
+          try { localStorage.setItem(STATIC_ATTEMPT_KEY, JSON.stringify(attemptRec)); } catch (e) {}
+          const msg = 'Please try again after 1 minute.';
+          showError(msg);
+          alert(msg);
+          return;
+        }
+
+        let prevBookings = [];
+        try { prevBookings = JSON.parse(localStorage.getItem(ZB.STATIC_BOOKINGS_KEY) || '[]'); } catch (e) {}
+        const hasConfirmed = prevBookings.some(function (b) { return b.status !== 'Cancelled'; });
+        if (hasConfirmed) {
+          attemptRec.blockedUntil = nowMs + 60000;
+          attemptRec.reason = 'duplicate_ip';
+          try { localStorage.setItem(STATIC_ATTEMPT_KEY, JSON.stringify(attemptRec)); } catch (e) {}
+          const msg = 'You have already booked a table. Please try again later.';
+          showError(msg);
+          alert(msg);
+          return;
+        }
+
+        try { localStorage.setItem(STATIC_ATTEMPT_KEY, JSON.stringify(attemptRec)); } catch (e) {}
+
         if (ZB.isTableReservedForSlot(reservedSlots, draft.table_number, draft.booking_date, draft.booking_time, durationMinutes)) {
           showError(ZB.SLOT_WARNING_TEXT);
           return;
@@ -372,6 +421,7 @@
           table_seats: draft.table_seats,
           booking_date: draft.booking_date,
           booking_time: draft.booking_time,
+          status: 'Confirmed',
           food_items: cartSummary.items.map(function (i) {
             return { item_name: i.name, quantity: i.quantity, subtotal: i.line_total };
           }),
@@ -387,9 +437,8 @@
           status: 'Reserved'
         });
         try {
-          const prev = JSON.parse(localStorage.getItem(ZB.STATIC_BOOKINGS_KEY) || '[]');
-          prev.push(bookingObj);
-          localStorage.setItem(ZB.STATIC_BOOKINGS_KEY, JSON.stringify(prev));
+          prevBookings.push(bookingObj);
+          localStorage.setItem(ZB.STATIC_BOOKINGS_KEY, JSON.stringify(prevBookings));
           localStorage.setItem(ZB.STATIC_SLOTS_KEY, JSON.stringify(reservedSlots));
         } catch (e) {}
 
@@ -438,6 +487,10 @@
 
           if (data.success && data.booking) {
             showFinalReceipt(data.booking);
+          } else if (data.blocked || data.duplicate_ip) {
+            const alertMsg = data.alert_message || data.message || 'Please try again after 1 minute.';
+            showError(alertMsg);
+            alert(alertMsg);
           } else {
             showError(data.message || 'Unable to confirm your booking. Please try again.');
           }
