@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Confirm Your Booking - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -201,6 +201,14 @@
     </div>
   </section>
 
+  <!-- CUSTOM WEBSITE NOTIFICATION MODAL (MESSAGE + OK BUTTON ONLY) -->
+  <div id="zaikaaNoticeBackdrop" class="zaikaa-notice-backdrop no-print" role="alertdialog" aria-modal="true" aria-labelledby="zaikaaNoticeMessage">
+    <div class="zaikaa-notice-modal">
+      <p id="zaikaaNoticeMessage" class="zaikaa-notice-message"></p>
+      <button type="button" id="zaikaaNoticeOkBtn" class="zaikaa-notice-ok-btn">OK</button>
+    </div>
+  </div>
+
   <!-- FOOTER -->
   <footer class="site-footer">
     <div class="footer-top">
@@ -257,6 +265,29 @@
       const receiptPanel = document.getElementById('receiptPanel');
       const btnConfirmBooking = document.getElementById('btnConfirmBooking');
       const btnPrintReceipt = document.getElementById('btnPrintReceipt');
+      const noticeBackdrop = document.getElementById('zaikaaNoticeBackdrop');
+      const noticeMessage = document.getElementById('zaikaaNoticeMessage');
+      const noticeOkBtn = document.getElementById('zaikaaNoticeOkBtn');
+
+      function showNoticeModal(msg) {
+        noticeMessage.textContent = msg;
+        noticeBackdrop.classList.add('open');
+        noticeOkBtn.focus();
+      }
+
+      function closeNoticeModal() {
+        noticeBackdrop.classList.remove('open');
+      }
+
+      noticeOkBtn.addEventListener('click', closeNoticeModal);
+      noticeBackdrop.addEventListener('click', function (e) {
+        if (e.target === noticeBackdrop) closeNoticeModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && noticeBackdrop.classList.contains('open')) {
+          closeNoticeModal();
+        }
+      });
 
       let menuItems = [];
       let reservedSlots = [];
@@ -371,7 +402,7 @@
             ? 'You have already booked a table. Please try again later.'
             : 'Please try again after 1 minute.';
           showError(msg);
-          alert(msg);
+          showNoticeModal(msg);
           return;
         }
 
@@ -388,7 +419,7 @@
           try { localStorage.setItem(STATIC_ATTEMPT_KEY, JSON.stringify(attemptRec)); } catch (e) {}
           const msg = 'Please try again after 1 minute.';
           showError(msg);
-          alert(msg);
+          showNoticeModal(msg);
           return;
         }
 
@@ -401,7 +432,7 @@
           try { localStorage.setItem(STATIC_ATTEMPT_KEY, JSON.stringify(attemptRec)); } catch (e) {}
           const msg = 'You have already booked a table. Please try again later.';
           showError(msg);
-          alert(msg);
+          showNoticeModal(msg);
           return;
         }
 
@@ -488,9 +519,9 @@
           if (data.success && data.booking) {
             showFinalReceipt(data.booking);
           } else if (data.blocked || data.duplicate_ip) {
-            const alertMsg = data.alert_message || data.message || 'Please try again after 1 minute.';
+            const alertMsg = data.alert_message || data.message || 'You have already booked a table. Please try again later.';
             showError(alertMsg);
-            alert(alertMsg);
+            showNoticeModal(alertMsg);
           } else {
             showError(data.message || 'Unable to confirm your booking. Please try again.');
           }

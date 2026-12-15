@@ -5143,3 +5143,62 @@ textarea.contact-input {
     font-size: 24px;
   }
 }
+
+
+/* ==========================================================================
+   CUSTOM WEBSITE NOTIFICATION MODAL (REPLACES BROWSER alert())
+   Shows only the clean message and an OK button — no domain/host header
+   ========================================================================== */
+.zaikaa-notice-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(18, 55, 42, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 3000;
+}
+
+.zaikaa-notice-backdrop.open {
+  display: flex;
+  animation: fadeInBackdrop 0.2s ease;
+}
+
+.zaikaa-notice-modal {
+  width: 420px;
+  max-width: 100%;
+  background-color: #FFFFFF;
+  border: 2px solid #D4AF37;
+  border-radius: 12px;
+  padding: 28px 26px 24px 26px;
+  box-shadow: 0 20px 44px rgba(18, 55, 42, 0.32);
+  text-align: center;
+}
+
+.zaikaa-notice-message {
+  font-size: 16px;
+  font-weight: 600;
+  color: #12372A;
+  line-height: 1.55;
+  margin: 0 0 22px 0;
+}
+
+.zaikaa-notice-ok-btn {
+  background-color: #D4AF37;
+  color: #12372A;
+  border: none;
+  border-radius: 4px;
+  padding: 11px 38px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.zaikaa-notice-ok-btn:hover {
+  background-color: #c29d2b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+}

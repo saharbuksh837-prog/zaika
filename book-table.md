@@ -96,4 +96,4 @@ customers should be able to select different food items and add them to their ca
 
 food cart section
 
-create a beautiful shopping cart section
+Important alert box fix: In the existing booking system, replace the default JavaScript alert() with a custom website notification modal. When a customer has already booked a table, display only this message: "You have already booked a table. Please try again later." Do not display the GitHub username, email address, website domain, or hosting information (such as "saharbuksh837-prog.github.io says"). Show only the message and an OK button. Keep the existing booking validation and functionality unchanged. Do not remove or modify the food cart section or any other existing feature.
