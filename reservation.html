@@ -159,7 +159,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=5"></script>
+  <script src="booking_flow.js?v=6"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -178,6 +178,8 @@
       const customPersonsHint = document.getElementById('customPersonsHint');
 
       let tableOptions = [];
+      let timeSlotsList = [];
+      let durationMinutes = 60;
       let maxPartySize = 50;
 
       function showError(msg) {
@@ -185,6 +187,27 @@
         feedback.className = 'booking-feedback booking-feedback-error';
         feedback.style.display = 'block';
         feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function renderTimeSlotOptions(selectedDate, preferredValue) {
+        const currentVal = preferredValue !== undefined ? preferredValue : resTimeSelect.value;
+        resTimeSelect.innerHTML = '<option value="" disabled selected>Select Booking Time</option>';
+        let matched = false;
+        timeSlotsList.forEach(function (slot) {
+          const isPast = selectedDate ? ZB.isSlotExpired(selectedDate, slot.value, durationMinutes) : false;
+          const el = document.createElement('option');
+          el.value = slot.value;
+          el.textContent = isPast ? (slot.label + ' (Passed)') : slot.label;
+          el.disabled = isPast;
+          if (!isPast && currentVal && currentVal === slot.value) {
+            el.selected = true;
+            matched = true;
+          }
+          resTimeSelect.appendChild(el);
+        });
+        if (!matched) {
+          resTimeSelect.selectedIndex = 0;
+        }
       }
 
       function toggleCustomInput() {
@@ -200,24 +223,21 @@
       }
 
       resTableOption.addEventListener('change', toggleCustomInput);
+      resDate.addEventListener('change', function () {
+        renderTimeSlotOptions(resDate.value);
+      });
 
       async function init() {
         const data = await ZB.fetchBookingSystemData();
         tableOptions = data.table_options;
+        timeSlotsList = data.time_slots || [];
+        durationMinutes = data.settings.booking_duration_minutes || 60;
         maxPartySize = data.settings.max_party_size || 50;
 
         resDate.min = data.settings.today;
         resDate.max = data.settings.max_date;
         resCustomPersons.max = String(maxPartySize);
         customPersonsHint.textContent = 'Maximum party size: ' + maxPartySize + ' persons.';
-
-        resTimeSelect.innerHTML = '<option value="" disabled selected>Select Booking Time</option>';
-        data.time_slots.forEach(function (slot) {
-          const el = document.createElement('option');
-          el.value = slot.value;
-          el.textContent = slot.label;
-          resTimeSelect.appendChild(el);
-        });
 
         resTableOption.innerHTML = '<option value="">Auto-match with selected table</option>';
         tableOptions.forEach(function (opt) {
@@ -231,7 +251,7 @@
         resName.value = draft.customer_name || '';
         resPhone.value = draft.phone || '';
         resDate.value = draft.booking_date || data.settings.today;
-        if (draft.booking_time) resTimeSelect.value = draft.booking_time;
+        renderTimeSlotOptions(resDate.value, draft.booking_time || '');
         if (draft.table_option_id) resTableOption.value = String(draft.table_option_id);
         if (draft.custom_persons) resCustomPersons.value = String(draft.custom_persons);
         toggleCustomInput();

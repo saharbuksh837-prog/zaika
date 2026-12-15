@@ -157,6 +157,22 @@ try {
         ], 400);
     }
 
+    // 5b. Prevent booking an already-passed time slot for today (which would immediately expire)
+    $pastSlotStmt = $pdo->prepare(
+        "SELECT (DATE_ADD(TIMESTAMP(:bdate, :btime), INTERVAL :dur MINUTE) <= NOW()) AS is_expired"
+    );
+    $pastSlotStmt->bindValue(':bdate', $bookingDate, PDO::PARAM_STR);
+    $pastSlotStmt->bindValue(':btime', $bookingTime, PDO::PARAM_STR);
+    $pastSlotStmt->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $pastSlotStmt->execute();
+    $pastSlotRow = $pastSlotStmt->fetch();
+    if ($pastSlotRow && (int) $pastSlotRow['is_expired'] === 1) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'This time slot has already passed. Please select an upcoming time or another date.',
+        ], 400);
+    }
+
     // 6. Validate individual table directly against restaurant_tables
     if ($tableNumber < 1 || $tableNumber > 10) {
         sendJsonResponse([

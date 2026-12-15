@@ -182,7 +182,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=5"></script>
+  <script src="booking_flow.js?v=6"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -371,6 +371,9 @@
             feedback.textContent = data.errorMessage || 'Unable to load live table availability right now. Retrying...';
             feedback.className = 'booking-feedback booking-feedback-error';
             feedback.style.display = 'block';
+            if (tables.length === 0) {
+              verticalTableList.innerHTML = '<div class="sdp-empty-state" style="margin:0;"><p class="sdp-empty-title">Loading Live Table Status</p><p class="sdp-empty-desc">Unable to reach the reservation database right now. Retrying automatically...</p></div>';
+            }
             btnTableNext.disabled = true;
             return false;
           }

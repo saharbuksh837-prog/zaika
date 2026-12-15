@@ -288,3 +288,11 @@ prevent duplicate and overlapping reservations, including when two customers try
 IMPORTANT: never show an already-booked table as available to another customer. the booked status must always come from the database, not from frontend-only data.
 
 keep all previous booking records safe. never delete existing booking history.
+
+
+
+
+
+<!-- LIVE BOOKED TABLE STATUS FIX -->
+
+fix the table availability issue using zaika2_db as the single source of truth. whenever customer a books a table, immediately save its reservation in bookings and reserved_slots. when customer b opens the table selection section, fetch the latest database records and show a red "BOOKED" label beside that table and disable it. show green "AVAILABLE" for free tables and golden "SELECTED" for the chosen table. implement ajax polling every 3–5 seconds to update statuses for all visitors without page refresh. always verify availability on the backend before confirming bookings and prevent duplicate or overlapping reservations using secure database transactions. automatically release cancelled or expired reservations. never show all tables as available if the database request fails. preserve all existing bookings and test using two separate browsers to confirm that the second customer sees the first customer's booked table as unavailable.

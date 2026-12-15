@@ -319,6 +319,40 @@
       };
     }
 
+    // Check whether this host is a static file server (serves raw PHP source or 404)
+    // vs a live PHP/MySQL server that encountered an error. Never fabricate available tables on DB errors.
+    let rawText = '';
+    try {
+      rawText = await res.text();
+    } catch (e) {}
+    const trimmed = String(rawText || '').trim();
+    const isRawPhpSource = trimmed.indexOf('<?php') === 0;
+    const host = (window.location && window.location.hostname) ? String(window.location.hostname).toLowerCase() : '';
+    const isLocalServer = host === '127.0.0.1' || host === '::1' || host.indexOf('local') === 0;
+    const isGenuineStaticHost = !isLocalServer && (isRawPhpSource || res.status === 404);
+
+    if (!isGenuineStaticHost) {
+      return {
+        isStaticHost: false,
+        backendError: true,
+        errorMessage: 'Unable to load live table availability from the database right now. Retrying...',
+        tables: [],
+        table_options: FALLBACK_OPTIONS.slice(),
+        reserved_slots: [],
+        time_slots: buildDefaultTimeSlots(),
+        menu_items: FALLBACK_MENU.slice(),
+        settings: {
+          opening_hour: '12:00',
+          closing_hour: '23:00',
+          booking_duration_minutes: 60,
+          max_party_size: 50,
+          advance_booking_days: 30,
+          today: getTodayString(),
+          max_date: addDays(getTodayString(), 30)
+        }
+      };
+    }
+
     // Static host fallback when server-side PHP endpoints are unavailable
     const todayStr = getTodayString();
     const durationMinutes = 60;

@@ -24,13 +24,15 @@ try {
 
     $advanceDays = max(1, (int) ($settings['advance_booking_days'] ?? 30));
     $dateStmt = $pdo->prepare(
-        "SELECT CURDATE() AS today, DATE_ADD(CURDATE(), INTERVAL :days DAY) AS max_date"
+        "SELECT CURDATE() AS today, DATE_ADD(CURDATE(), INTERVAL :days DAY) AS max_date,
+                DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS server_now"
     );
     $dateStmt->bindValue(':days', $advanceDays, PDO::PARAM_INT);
     $dateStmt->execute();
     $dateBounds = $dateStmt->fetch() ?: [
         'today' => date('Y-m-d'),
         'max_date' => date('Y-m-d', strtotime("+{$advanceDays} days")),
+        'server_now' => date('Y-m-d H:i:s'),
     ];
 
     // Optional date/time query params for live per-slot backend availability check
@@ -168,6 +170,7 @@ try {
             'session_expiry_minutes' => (int) $settings['session_expiry_minutes'],
             'today' => (string) $dateBounds['today'],
             'max_date' => (string) $dateBounds['max_date'],
+            'server_now' => (string) ($dateBounds['server_now'] ?? date('Y-m-d H:i:s')),
         ],
         'session' => [
             'expires_at' => $sessionInfo['expires_at'],
