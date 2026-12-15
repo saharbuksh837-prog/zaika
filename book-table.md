@@ -237,3 +237,18 @@ keep table statuses updated for everyone without requiring a manual page refresh
 
 
 Alert Fix: Replace all JavaScript alert() messages with custom website popups. Remove GitHub username, Gmail, and website domain from alert headings. Show only the required message and an OK button. Keep all existing booking, IP blocking, validation, and database functionality unchanged.
+
+
+<!-- LIVE TABLE BOOKING STATUS -->
+
+when a customer books a table, save its status in the database immediately.
+
+show a red "BOOKED" label to all other visitors and disable that table.
+
+show green "AVAILABLE" for free tables and golden "SELECTED" for the chosen table.
+
+update table statuses automatically using ajax polling without page refresh.
+
+make cancelled or expired bookings available again.
+
+always check availability on the backend and prevent duplicate or overlapping bookings.

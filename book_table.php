@@ -1,8 +1,9 @@
 <?php
 /**
  * ZAIKA Restaurant - Secure Table Booking & Food Pre-Order Backend Endpoint
- * Connected directly to zaikaa_db: restaurant_tables, table_options, menu_items,
- * booking_sessions, bookings, reserved_slots, booking_food_items, booking_settings.
+ * Connected directly to zaika2_db: restaurant_tables, table_options, menu_items,
+ * booking_sessions, bookings, reserved_slots, booking_food_items, booking_settings,
+ * table_booking_attempts.
  */
 
 declare(strict_types=1);
@@ -314,21 +315,37 @@ try {
         ], 409);
     }
 
-    // 9b. Block already reserved table for same or overlapping time window
+    // 9a-2. Lock the target restaurant_tables row to serialize concurrent bookings for this table
+    $lockTbl = $pdo->prepare(
+        "SELECT id FROM restaurant_tables WHERE table_number = :tnum AND status = 1 FOR UPDATE"
+    );
+    $lockTbl->execute([':tnum' => $tableNumber]);
+    if (!$lockTbl->fetch()) {
+        $pdo->rollBack();
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Selected restaurant table is invalid or inactive.',
+        ], 404);
+    }
+
+    // 9b. Block already reserved table for same or overlapping non-expired time window
     $slotCheck = $pdo->prepare(
         "SELECT id, booking_time
          FROM reserved_slots
          WHERE table_number = :tnum
            AND booking_date = :bdate
            AND status = 'Reserved'
-           AND ABS(TIMESTAMPDIFF(MINUTE, booking_time, :btime)) < :dur
+           AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur1 MINUTE) > NOW()
+           AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(booking_date, booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2
          LIMIT 1
          FOR UPDATE"
     );
     $slotCheck->bindValue(':tnum', $tableNumber, PDO::PARAM_INT);
     $slotCheck->bindValue(':bdate', $bookingDate, PDO::PARAM_STR);
+    $slotCheck->bindValue(':dur1', $durationMinutes, PDO::PARAM_INT);
+    $slotCheck->bindValue(':bdate2', $bookingDate, PDO::PARAM_STR);
     $slotCheck->bindValue(':btime', $bookingTime, PDO::PARAM_STR);
-    $slotCheck->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $slotCheck->bindValue(':dur2', $durationMinutes, PDO::PARAM_INT);
     $slotCheck->execute();
 
     if ($slotCheck->fetch()) {

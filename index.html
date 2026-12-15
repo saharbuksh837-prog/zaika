@@ -301,8 +301,9 @@
       const feedback = document.getElementById('homeRequestFeedback');
       const btnSubmit = document.getElementById('btnSubmitRequest');
 
-      const STATIC_BOOKINGS_KEY = 'zaika_v2_static_bookings';
-      const STATIC_REQUESTS_KEY = 'zaika_v2_static_requests';
+      const STATIC_BOOKINGS_KEY = 'zaika_v4_static_bookings';
+      const STATIC_SLOTS_KEY = 'zaika_v4_static_slots';
+      const STATIC_REQUESTS_KEY = 'zaika_v4_static_requests';
 
       // Prefill details if customer just arrived after booking
       try {
@@ -340,28 +341,55 @@
         } catch (e) {}
 
         const matched = bookings.slice().reverse().find(function (b) {
+          if (b.status === 'Cancelled') return false;
           if (code && b.booking_code !== code) return false;
           return b.phone === phone;
         });
 
         if (!matched) {
-          showHomeFeedback('No reservation was found matching this phone number. Please verify your booking details.', false);
+          showHomeFeedback('No active reservation was found matching this phone number. Please verify your booking details.', false);
           return;
+        }
+
+        const isCancel = type.toLowerCase() === 'cancellation' || type.toLowerCase() === 'cancel';
+        if (isCancel) {
+          matched.status = 'Cancelled';
+          try { localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(bookings)); } catch (e) {}
+
+          try {
+            const slots = JSON.parse(localStorage.getItem(STATIC_SLOTS_KEY) || '[]');
+            if (Array.isArray(slots)) {
+              const updatedSlots = slots.map(function (rs) {
+                if (Number(rs.table_number) === Number(matched.table_number) &&
+                    String(rs.booking_date) === String(matched.booking_date) &&
+                    String(rs.booking_time) === String(matched.booking_time) &&
+                    String(rs.status).toLowerCase() === 'reserved') {
+                  return Object.assign({}, rs, { status: 'Cancelled' });
+                }
+                return rs;
+              });
+              localStorage.setItem(STATIC_SLOTS_KEY, JSON.stringify(updatedSlots));
+            }
+          } catch (e) {}
         }
 
         requests.push({
           id: requests.length + 1,
-          booking_id: matched.id,
+          booking_id: matched.id || matched.booking_code,
           customer_name: name,
           phone: phone,
-          request_type: type,
+          request_type: isCancel ? 'Cancellation' : 'Change',
           message: msg,
-          status: 'Pending',
+          status: isCancel ? 'Cancelled' : 'Pending',
           created_at: new Date().toISOString()
         });
         try { localStorage.setItem(STATIC_REQUESTS_KEY, JSON.stringify(requests)); } catch (e) {}
 
-        showHomeFeedback('Your ' + type + ' request for booking ' + matched.booking_code + ' has been submitted with status Pending. Our team will review and approve it shortly.', true);
+        if (isCancel) {
+          showHomeFeedback('Your booking (' + matched.booking_code + ' - Table ' + matched.table_number + ') has been cancelled and saved. The table is now AVAILABLE again.', true);
+        } else {
+          showHomeFeedback('Your ' + type + ' request for booking ' + matched.booking_code + ' has been submitted with status Pending. Our team will review and approve it shortly.', true);
+        }
         reqMessage.value = '';
       }
 

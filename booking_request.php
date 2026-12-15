@@ -63,6 +63,7 @@ if ($message === '' || mb_strlen($message) < 5 || mb_strlen($message) > 1500) {
 
 try {
     $pdo = getDbConnection();
+    releaseExpiredReservations($pdo);
     $pdo->beginTransaction();
 
     // Find linked booking in bookings table

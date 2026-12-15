@@ -4979,13 +4979,16 @@ textarea.contact-input {
   color: #D4AF37;
 }
 
-/* BOOKED: Red (#D9534F) */
-.vtable-row.vstate-booked {
+/* BOOKED: Red (#D9534F) & Disabled */
+.vtable-row.vstate-booked,
+.vtable-row.vstate-booked:disabled {
   background-color: #D9534F;
   border-color: #b53b37;
   color: #FFFFFF;
   cursor: not-allowed;
-  opacity: 0.92;
+  opacity: 0.95;
+  transform: none;
+  box-shadow: none;
 }
 
 .vtable-row.vstate-booked .vtable-index {

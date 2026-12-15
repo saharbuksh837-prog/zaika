@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Confirm Your Booking - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -242,7 +242,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=2"></script>
+  <script src="booking_flow.js?v=4"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -423,9 +423,12 @@
           return;
         }
 
+        reservedSlots = ZB.pruneExpiredStaticState(durationMinutes);
         let prevBookings = [];
         try { prevBookings = JSON.parse(localStorage.getItem(ZB.STATIC_BOOKINGS_KEY) || '[]'); } catch (e) {}
-        const hasConfirmed = prevBookings.some(function (b) { return b.status !== 'Cancelled'; });
+        const hasConfirmed = prevBookings.some(function (b) {
+          return b && b.status === 'Confirmed' && !ZB.isSlotExpired(b.booking_date, b.booking_time, durationMinutes);
+        });
         if (hasConfirmed) {
           attemptRec.blockedUntil = nowMs + 60000;
           attemptRec.reason = 'duplicate_ip';
@@ -440,6 +443,7 @@
 
         if (ZB.isTableReservedForSlot(reservedSlots, draft.table_number, draft.booking_date, draft.booking_time, durationMinutes)) {
           showError(ZB.SLOT_WARNING_TEXT);
+          showNoticeModal(ZB.SLOT_WARNING_TEXT);
           return;
         }
         const cartSummary = ZB.getCartSummary(draft.cart, menuItems);
@@ -522,6 +526,10 @@
             const alertMsg = data.alert_message || data.message || 'You have already booked a table. Please try again later.';
             showError(alertMsg);
             showNoticeModal(alertMsg);
+          } else if (data.slot_unavailable) {
+            const slotMsg = data.message || ZB.SLOT_WARNING_TEXT;
+            showError(slotMsg);
+            showNoticeModal(slotMsg);
           } else {
             showError(data.message || 'Unable to confirm your booking. Please try again.');
           }
@@ -531,16 +539,37 @@
         }
       });
 
-      async function init() {
-        const data = await ZB.fetchBookingSystemData();
+      async function refreshReviewAvailability() {
+        if (receiptPanel.style.display === 'block') return;
+        const data = await ZB.fetchBookingSystemData({
+          booking_date: draft.booking_date,
+          booking_time: draft.booking_time
+        });
         menuItems = data.menu_items;
         reservedSlots = data.reserved_slots;
         isStaticHost = data.isStaticHost;
         durationMinutes = data.settings.booking_duration_minutes || 60;
+        const tblObj = (data.tables || []).find(function (t) { return Number(t.table_number) === Number(draft.table_number); });
+        const slotTaken = (tblObj && tblObj.is_booked === true) || ZB.isTableReservedForSlot(reservedSlots, draft.table_number, draft.booking_date, draft.booking_time, durationMinutes);
+        if (slotTaken) {
+          showError(ZB.SLOT_WARNING_TEXT);
+          btnConfirmBooking.disabled = true;
+        } else {
+          btnConfirmBooking.disabled = false;
+        }
+      }
+
+      async function init() {
+        await refreshReviewAvailability();
         renderSummary();
       }
 
       init();
+      setInterval(function () {
+        if (!document.hidden && receiptPanel.style.display !== 'block') {
+          refreshReviewAvailability();
+        }
+      }, 5000);
     })();
   </script>
 

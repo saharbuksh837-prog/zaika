@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Select Your Table - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -174,7 +174,7 @@
     </div>
   </footer>
 
-  <script src="booking_flow.js?v=3"></script>
+  <script src="booking_flow.js?v=4"></script>
   <script>
     (function () {
       const ZB = window.ZaikaBooking;
@@ -205,6 +205,15 @@
       let reservedSlots = [];
       let durationMinutes = 60;
       let selectedTableNumber = draft.table_number ? Number(draft.table_number) : null;
+      let isPolling = false;
+
+      function isTableCurrentlyBooked(tbl) {
+        if (!tbl) return false;
+        if (typeof tbl.is_booked === 'boolean') {
+          return tbl.is_booked || ZB.isTableReservedForSlot(reservedSlots, tbl.table_number, draft.booking_date, draft.booking_time, durationMinutes);
+        }
+        return ZB.isTableReservedForSlot(reservedSlots, tbl.table_number, draft.booking_date, draft.booking_time, durationMinutes);
+      }
 
       function updateRightPanel(tbl) {
         if (!tbl) {
@@ -224,7 +233,7 @@
         sdpSeats.textContent = tbl.seats + ' Seats';
         sdpDate.textContent = draft.booking_date;
         sdpTime.textContent = ZB.formatTimeLabel(draft.booking_time);
-        sdpStatus.textContent = 'AVAILABLE • SELECTED';
+        sdpStatus.textContent = 'SELECTED';
         btnTableNext.disabled = false;
       }
 
@@ -233,13 +242,7 @@
         let availableCount = 0;
 
         tables.forEach(function (tbl) {
-          const isBooked = ZB.isTableReservedForSlot(
-            reservedSlots,
-            tbl.table_number,
-            draft.booking_date,
-            draft.booking_time,
-            durationMinutes
-          );
+          const isBooked = isTableCurrentlyBooked(tbl);
           if (!isBooked) availableCount++;
 
           const isSelected = !isBooked && Number(selectedTableNumber) === Number(tbl.table_number);
@@ -250,9 +253,13 @@
           const rowBtn = document.createElement('button');
           rowBtn.type = 'button';
           rowBtn.className = 'vtable-row ' + stateClass;
+          rowBtn.disabled = isBooked;
           rowBtn.setAttribute('role', 'option');
           rowBtn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
           rowBtn.setAttribute('aria-disabled', isBooked ? 'true' : 'false');
+          if (isBooked) {
+            rowBtn.title = 'Table ' + tbl.table_number + ' is already booked for this date and time.';
+          }
 
           rowBtn.innerHTML =
             '<div class="vtable-left">' +
@@ -264,68 +271,88 @@
             '</div>' +
             '<span class="vtable-status-tag">' + statusText + '</span>';
 
-          rowBtn.addEventListener('click', function () {
-            if (isBooked) {
-              slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
-              slotWarning.style.display = 'block';
-              slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-              return;
-            }
-            slotWarning.style.display = 'none';
-            feedback.style.display = 'none';
+          if (!isBooked) {
+            rowBtn.addEventListener('click', function () {
+              slotWarning.style.display = 'none';
+              feedback.style.display = 'none';
 
-            selectedTableNumber = tbl.table_number;
-            const updated = ZB.loadDraft();
-            updated.table_number = tbl.table_number;
-            updated.table_seats = tbl.seats;
-            updated.table_zone = tbl.zone || 'Main Dining Hall';
-            ZB.saveDraft(updated);
+              selectedTableNumber = tbl.table_number;
+              const updated = ZB.loadDraft();
+              updated.table_number = tbl.table_number;
+              updated.table_seats = tbl.seats;
+              updated.table_zone = tbl.zone || 'Main Dining Hall';
+              ZB.saveDraft(updated);
 
-            renderVerticalList();
-            updateRightPanel(tbl);
-          });
+              renderVerticalList();
+              updateRightPanel(tbl);
+            });
+          }
 
           verticalTableList.appendChild(rowBtn);
         });
 
-        const selectedObj = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); }) || null;
+        const selectedObj = tables.find(function (t) {
+          return Number(t.table_number) === Number(selectedTableNumber) && !isTableCurrentlyBooked(t);
+        }) || null;
         updateRightPanel(selectedObj);
 
-        if (availableCount === 0) {
+        if (availableCount === 0 && tables.length > 0) {
           slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
           slotWarning.style.display = 'block';
         }
       }
 
-      btnTableNext.addEventListener('click', function () {
+      btnTableNext.addEventListener('click', async function () {
         if (!selectedTableNumber) {
           feedback.textContent = 'Please select an available table from the list first.';
           feedback.className = 'booking-feedback booking-feedback-error';
           feedback.style.display = 'block';
           return;
         }
+
+        // Verify live backend availability before proceeding to food menu
+        btnTableNext.disabled = true;
+        await refreshLiveStatuses(false);
+        const chosenTable = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); });
+        if (!chosenTable || isTableCurrentlyBooked(chosenTable)) {
+          slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+          slotWarning.style.display = 'block';
+          slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+
         window.location.href = 'select-menu.html';
       });
 
       async function refreshLiveStatuses(isInitial) {
-        const data = await ZB.fetchBookingSystemData();
-        tables = data.tables;
-        reservedSlots = data.reserved_slots;
-        durationMinutes = data.settings.booking_duration_minutes || 60;
+        if (isPolling) return;
+        isPolling = true;
+        try {
+          const data = await ZB.fetchBookingSystemData({
+            booking_date: draft.booking_date,
+            booking_time: draft.booking_time
+          });
+          tables = data.tables;
+          reservedSlots = data.reserved_slots;
+          durationMinutes = data.settings.booking_duration_minutes || 60;
 
-        if (selectedTableNumber && ZB.isTableReservedForSlot(reservedSlots, selectedTableNumber, draft.booking_date, draft.booking_time, durationMinutes)) {
-          selectedTableNumber = null;
-          const updated = ZB.loadDraft();
-          updated.table_number = null;
-          updated.table_seats = null;
-          ZB.saveDraft(updated);
-          if (!isInitial) {
-            slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
-            slotWarning.style.display = 'block';
+          const currentObj = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); });
+          if (selectedTableNumber && (!currentObj || isTableCurrentlyBooked(currentObj))) {
+            selectedTableNumber = null;
+            const updated = ZB.loadDraft();
+            updated.table_number = null;
+            updated.table_seats = null;
+            ZB.saveDraft(updated);
+            if (!isInitial) {
+              slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+              slotWarning.style.display = 'block';
+            }
           }
-        }
 
-        renderVerticalList();
+          renderVerticalList();
+        } finally {
+          isPolling = false;
+        }
       }
 
       refreshLiveStatuses(true);
@@ -333,7 +360,19 @@
         if (!document.hidden) {
           refreshLiveStatuses(false);
         }
-      }, 5000);
+      }, 3000);
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) refreshLiveStatuses(false);
+      });
+      window.addEventListener('focus', function () {
+        refreshLiveStatuses(false);
+      });
+      window.addEventListener('storage', function (e) {
+        if (e.key === ZB.STATIC_SLOTS_KEY || e.key === ZB.STATIC_BOOKINGS_KEY) {
+          refreshLiveStatuses(false);
+        }
+      });
     })();
   </script>
 

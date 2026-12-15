@@ -33,6 +33,54 @@ try {
         'max_date' => date('Y-m-d', strtotime("+{$advanceDays} days")),
     ];
 
+    // Optional date/time query params for live per-slot backend availability check
+    $reqDate = trim((string) ($_GET['booking_date'] ?? $_GET['date'] ?? ''));
+    $reqTimeRaw = trim((string) ($_GET['booking_time'] ?? $_GET['time'] ?? ''));
+    $hasSlotFilter = false;
+    $reqTime = '';
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate) && preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $reqTimeRaw)) {
+        $reqTime = strlen($reqTimeRaw) === 5 ? ($reqTimeRaw . ':00') : $reqTimeRaw;
+        $hasSlotFilter = true;
+    }
+
+    // Fetch all active non-expired reserved slots
+    $slotStmt = $pdo->prepare(
+        "SELECT rs.id, rs.booking_id, rs.booking_date, rs.booking_time,
+                rs.table_option_id, rs.restaurant_table_id, rs.table_number,
+                rs.reserved_count, rs.status,
+                t.table_name
+         FROM reserved_slots rs
+         INNER JOIN table_options t ON t.id = rs.table_option_id
+         WHERE rs.status = 'Reserved'
+           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur MINUTE) > NOW()
+         ORDER BY rs.booking_date ASC, rs.booking_time ASC"
+    );
+    $slotStmt->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
+    $slotStmt->execute();
+    $reservedSlots = $slotStmt->fetchAll();
+
+    // Backend-computed booked table set for requested date & time slot (prevents stale/overlapping UI)
+    $bookedTableNums = [];
+    if ($hasSlotFilter) {
+        $bookedStmt = $pdo->prepare(
+            "SELECT DISTINCT table_number
+             FROM reserved_slots
+             WHERE status = 'Reserved'
+               AND booking_date = :bdate
+               AND DATE_ADD(TIMESTAMP(booking_date, booking_time), INTERVAL :dur1 MINUTE) > NOW()
+               AND ABS(TIMESTAMPDIFF(MINUTE, TIMESTAMP(booking_date, booking_time), TIMESTAMP(:bdate2, :btime))) < :dur2"
+        );
+        $bookedStmt->bindValue(':bdate', $reqDate, PDO::PARAM_STR);
+        $bookedStmt->bindValue(':dur1', $durationMinutes, PDO::PARAM_INT);
+        $bookedStmt->bindValue(':bdate2', $reqDate, PDO::PARAM_STR);
+        $bookedStmt->bindValue(':btime', $reqTime, PDO::PARAM_STR);
+        $bookedStmt->bindValue(':dur2', $durationMinutes, PDO::PARAM_INT);
+        $bookedStmt->execute();
+        foreach ($bookedStmt->fetchAll() as $br) {
+            $bookedTableNums[(int) $br['table_number']] = true;
+        }
+    }
+
     // Fetch all 10 active individual tables directly from restaurant_tables
     $tblStmt = $pdo->query(
         "SELECT id, table_number, seating_capacity AS seats, zone, status, booking_status
@@ -42,13 +90,20 @@ try {
     );
     $tables = [];
     foreach ($tblStmt->fetchAll() as $t) {
+        $tNum = (int) $t['table_number'];
+        $dbBookingStatus = strtoupper((string) ($t['booking_status'] ?? 'AVAILABLE'));
+        $isSlotBooked = $hasSlotFilter
+            ? isset($bookedTableNums[$tNum])
+            : ($dbBookingStatus === 'BOOKED');
         $tables[] = [
             'id' => (int) $t['id'],
-            'table_number' => (int) $t['table_number'],
+            'table_number' => $tNum,
             'seats' => (int) $t['seats'],
             'zone' => (string) $t['zone'],
             'status' => (int) $t['status'],
-            'booking_status' => (string) ($t['booking_status'] ?? 'AVAILABLE'),
+            'booking_status' => $dbBookingStatus,
+            'is_booked' => $isSlotBooked,
+            'slot_status' => $isSlotBooked ? 'BOOKED' : 'AVAILABLE',
         ];
     }
 
@@ -80,22 +135,6 @@ try {
             'is_available' => (int) $m['is_available'],
         ];
     }
-
-    // Fetch all active non-expired reserved slots
-    $slotStmt = $pdo->prepare(
-        "SELECT rs.id, rs.booking_id, rs.booking_date, rs.booking_time,
-                rs.table_option_id, rs.restaurant_table_id, rs.table_number,
-                rs.reserved_count, rs.status,
-                t.table_name
-         FROM reserved_slots rs
-         INNER JOIN table_options t ON t.id = rs.table_option_id
-         WHERE rs.status = 'Reserved'
-           AND DATE_ADD(TIMESTAMP(rs.booking_date, rs.booking_time), INTERVAL :dur MINUTE) > NOW()
-         ORDER BY rs.booking_date ASC, rs.booking_time ASC"
-    );
-    $slotStmt->bindValue(':dur', $durationMinutes, PDO::PARAM_INT);
-    $slotStmt->execute();
-    $reservedSlots = $slotStmt->fetchAll();
 
     // Check if this IP address already has an active Confirmed booking
     $ipStmt = $pdo->prepare(

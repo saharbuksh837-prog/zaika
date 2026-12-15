@@ -190,9 +190,70 @@
     return { items: items, subtotal: subtotal, total: subtotal, totalCount: totalCount };
   }
 
-  async function fetchBookingSystemData() {
+  function pruneExpiredStaticState(durationMinutes) {
+    const dur = durationMinutes || 60;
+    let slots = [];
+    let slotsChanged = false;
+    const rawSlots = localStorage.getItem(STATIC_SLOTS_KEY);
+    if (rawSlots === null) {
+      const todayStr = getTodayString();
+      slots = [
+        { table_number: 3, table_option_id: 4, booking_date: todayStr, booking_time: '20:00:00', status: 'Reserved' }
+      ];
+      if (isSlotExpired(todayStr, '20:00:00', dur)) {
+        slots = [];
+      }
+      try { localStorage.setItem(STATIC_SLOTS_KEY, JSON.stringify(slots)); } catch (e) {}
+    } else {
+      try {
+        const parsed = JSON.parse(rawSlots || '[]');
+        if (Array.isArray(parsed)) {
+          slots = parsed.map(function (rs) {
+            if (String(rs.status).toLowerCase() === 'reserved' && isSlotExpired(rs.booking_date, rs.booking_time, dur)) {
+              slotsChanged = true;
+              return Object.assign({}, rs, { status: 'Completed' });
+            }
+            return rs;
+          });
+        }
+      } catch (e) {}
+      if (slotsChanged) {
+        try { localStorage.setItem(STATIC_SLOTS_KEY, JSON.stringify(slots)); } catch (e) {}
+      }
+    }
+
+    let bookingsChanged = false;
     try {
-      const res = await fetch('get_tables.php', { credentials: 'same-origin', cache: 'no-store' });
+      const rawBookings = JSON.parse(localStorage.getItem(STATIC_BOOKINGS_KEY) || '[]');
+      if (Array.isArray(rawBookings)) {
+        const updatedBookings = rawBookings.map(function (b) {
+          if (b && b.status === 'Confirmed' && isSlotExpired(b.booking_date, b.booking_time, dur)) {
+            bookingsChanged = true;
+            return Object.assign({}, b, { status: 'Completed' });
+          }
+          return b;
+        });
+        if (bookingsChanged) {
+          localStorage.setItem(STATIC_BOOKINGS_KEY, JSON.stringify(updatedBookings));
+        }
+      }
+    } catch (e) {}
+
+    return slots.filter(function (rs) {
+      return String(rs.status).toLowerCase() === 'reserved' && !isSlotExpired(rs.booking_date, rs.booking_time, dur);
+    });
+  }
+
+  async function fetchBookingSystemData(options) {
+    const opts = options || {};
+    const params = [];
+    if (opts.booking_date) params.push('booking_date=' + encodeURIComponent(opts.booking_date));
+    if (opts.booking_time) params.push('booking_time=' + encodeURIComponent(opts.booking_time));
+    params.push('_t=' + Date.now());
+    const url = 'get_tables.php?' + params.join('&');
+
+    try {
+      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || contentType.indexOf('application/json') === -1) {
         throw new Error('PHP endpoint unavailable');
@@ -218,27 +279,29 @@
       };
     } catch (e) {
       const todayStr = getTodayString();
-      let savedSlots = [];
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STATIC_SLOTS_KEY) || '[]');
-        if (Array.isArray(parsed)) savedSlots = parsed;
-      } catch (err) {}
-      if (savedSlots.length === 0) {
-        savedSlots = [
-          { table_number: 3, table_option_id: 4, booking_date: todayStr, booking_time: '20:00:00', status: 'Reserved' }
-        ];
-      }
+      const durationMinutes = 60;
+      const activeSlots = pruneExpiredStaticState(durationMinutes);
+      const staticTables = FALLBACK_TABLES.map(function (t) {
+        const isBooked = (opts.booking_date && opts.booking_time)
+          ? isTableReservedForSlot(activeSlots, t.table_number, opts.booking_date, opts.booking_time, durationMinutes)
+          : activeSlots.some(function (rs) { return Number(rs.table_number) === Number(t.table_number); });
+        return Object.assign({}, t, {
+          booking_status: isBooked ? 'BOOKED' : 'AVAILABLE',
+          is_booked: isBooked,
+          slot_status: isBooked ? 'BOOKED' : 'AVAILABLE'
+        });
+      });
       return {
         isStaticHost: true,
-        tables: FALLBACK_TABLES.slice(),
+        tables: staticTables,
         table_options: FALLBACK_OPTIONS.slice(),
-        reserved_slots: savedSlots,
+        reserved_slots: activeSlots,
         time_slots: buildDefaultTimeSlots(),
         menu_items: FALLBACK_MENU.slice(),
         settings: {
           opening_hour: '12:00',
           closing_hour: '23:00',
-          booking_duration_minutes: 60,
+          booking_duration_minutes: durationMinutes,
           max_party_size: 50,
           advance_booking_days: 30,
           today: todayStr,
@@ -269,6 +332,8 @@
     formatTimeLabel: formatTimeLabel,
     getTodayString: getTodayString,
     addDays: addDays,
+    isSlotExpired: isSlotExpired,
+    pruneExpiredStaticState: pruneExpiredStaticState,
     isTableReservedForSlot: isTableReservedForSlot,
     getCartSummary: getCartSummary,
     fetchBookingSystemData: fetchBookingSystemData,
