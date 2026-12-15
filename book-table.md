@@ -1,4 +1,4 @@
-zaikaa restaurant – table booking system
+<!-- ZAIKAA RESTAURANT – TABLE BOOKING SYSTEM -->
 
 database name: zaika2_db
 
@@ -6,15 +6,15 @@ build a smart and secure restaurant table reservation system.
 
 the booking form should start with table options: single person, couple, 2 seats, 3 seats, overall table, 2 tables, 3 tables, and customize for party.
 
-colour theme
+<!-- colour theme -->
 
 use only these main colours throughout the booking system:
 
-dark green (#12372a) golden (#d4af37) cream (#fff8e7) white (#ffffff) light green (#e8f0e9) red (#d9534f) dark text (#292321)
+dark green (#12372A), golden (#D4AF37), cream (#FFF8E7), white (#FFFFFF), light green (#E8F0E9), red (#D9534F), and dark text (#292321).
 
 use dark green for main headings, golden for buttons and highlights, cream for page backgrounds, white for forms and cards, green for available tables, and red for booked tables.
 
-book table section
+<!-- book-table-section -->
 
 create a beautiful book table section with a heading (book your table) in dark green colour, font size 35px, and font family georgia.
 
@@ -32,13 +32,15 @@ below the form add a button (next) with golden background, dark green text, font
 
 when customers fill in all information and click the next button, save their details and open the table selection section.
 
-table selection section – completely new design
+<!-- table-selection-section -->
+
+<!-- TABLE SELECTION SECTION – COMPLETELY NEW DESIGN -->
 
 create a simple and beautiful table selection section with a cream background. add a heading (select your table) in dark green colour, font size 32px, and font family georgia.
 
 below the heading write a short description (choose a table for your family and friends and enjoy your meal at zaikaa restaurant.) in grey colour and font size 14px.
 
-new table selection layout
+<!-- NEW TABLE SELECTION LAYOUT -->
 
 create a completely different and modern vertical table selection interface. do not use a restaurant floor plan, table images, food images, table icons, round table shapes, rectangular table shapes, or a normal card grid.
 
@@ -52,7 +54,7 @@ use thin golden borders, dark green text, cream backgrounds, and elegant spacing
 
 table 1 and table 2 should have 2 seats, table 3, table 4, and table 5 should have 4 seats, table 6 and table 7 should have 6 seats, table 8 and table 9 should have 8 seats, and table 10 should have 10 seats.
 
-table availability status
+<!-- TABLE AVAILABILITY STATUS -->
 
 show available tables in light green, booked tables in red, and the selected table in golden colour.
 
@@ -66,7 +68,7 @@ fetch the latest availability from the database according to the selected bookin
 
 do not allow customers to select booked tables or tables with overlapping reservations.
 
-table selection functionality
+<!-- TABLE SELECTION FUNCTIONALITY -->
 
 customers can click any available table from the vertical list to select it.
 
@@ -78,9 +80,12 @@ show the selected table number and seating capacity clearly.
 
 add a button (next) with golden background, dark green text, and padding 12px 25px. when customers select an available table and click next, save the selected table and open the food menu section.
 
-make the table selection design completely different from the previous restaurant booking design while keeping the same dark green and golden colour combination, headings, typography, and booking functionality.
 
-food menu section
+
+
+
+make the table selection design completely different from the previous restaurant booking design while keeping the same dark green and golden colour combination, headings, typography, and booking functionality.
+<!-- food-menu-section -->
 
 create a beautiful food menu section with a cream background and a heading (our delicious food menu) in dark green colour, font size 35px, and font family georgia.
 
@@ -94,6 +99,141 @@ every food card should have a quantity selection option and an add to cart butto
 
 customers should be able to select different food items and add them to their cart.
 
-food cart section
+<!-- food-cart-section -->
 
-Important alert box fix: In the existing booking system, replace the default JavaScript alert() with a custom website notification modal. When a customer has already booked a table, display only this message: "You have already booked a table. Please try again later." Do not display the GitHub username, email address, website domain, or hosting information (such as "saharbuksh837-prog.github.io says"). Show only the message and an OK button. Keep the existing booking validation and functionality unchanged. Do not remove or modify the food cart section or any other existing feature.
+create a beautiful shopping cart section with a heading (your selected food) in dark green colour and font size 28px.
+
+display all selected food items with their images, names, quantities, individual prices, and total price.
+
+allow customers to increase quantities, decrease quantities, and remove food items from the cart.
+
+add a message (you can also book your table without ordering food) for customers who do not want to order food.
+
+add a button (skip food menu) for customers who only want to reserve a table.
+
+below the cart add a button (next – confirm booking) with golden background, dark green text, and border radius 4px.
+
+<!-- final-booking-confirmation-section -->
+
+create a beautiful booking confirmation section with a cream background and a heading (confirm your booking) in dark green colour, font size 35px, and font family georgia.
+
+below this heading write a description (please check your booking details before completing your reservation.)
+
+create a white confirmation card with a heading (your booking details).
+
+display the customer full name, phone number, booking date, booking time, selected table number, seating capacity, selected food items, food quantities, and total food price.
+
+add a button (confirm your booking) with golden background, dark green text, and padding 13px 30px.
+
+when customers click this button, check table availability again and save all booking information in the database. do not allow duplicate bookings for the same table at overlapping reservation times.
+
+after successful booking, generate a unique booking number and open the final receipt section.
+
+<!-- final-booking-receipt-section -->
+
+create a beautiful and professional booking receipt with a white background and golden border.
+
+at the top display the restaurant name (zaikaa restaurant) in dark green colour, font size 28px, and font family georgia.
+
+below the restaurant name write (thank you for choosing us) in golden colour.
+
+display a success message (your table has been successfully booked!).
+
+below this message write (thank you for booking! please save or print your confirmation.)
+
+show all booking details including booking number, customer name, phone number, booking date, booking time, selected table, seating capacity, selected food items, quantities, and total amount.
+
+if the customer has not selected any food, display (table reservation only).
+
+add a button (print receipt) with golden background and dark green text to print the complete booking receipt.
+
+add another button (back to home) with dark green background and white text.
+
+<!-- booking-system-functionality -->
+
+connect the complete booking system with the database named zaikaa_db.
+
+save customer information, booking date, booking time, selected table, and food order in the database.
+
+keep customer information saved while moving from the information form to table selection, food menu, and final confirmation.
+
+check table availability according to the selected date and time.
+
+do not allow customers to book an already reserved table during overlapping times.
+
+allow customers to skip food ordering and book only a table.
+
+generate a unique booking number for every successful reservation.
+
+show the final receipt only after the booking information has been saved successfully in the database.
+
+make every button work correctly and make the complete booking process simple and easy for customers.
+
+<!-- database-structure -->
+
+use the existing mysql database zaika2_db and create the following tables:
+
+table_options
+
+store table categories and seating options using these columns: id int auto_increment primary key, table_name varchar(100), seats int, table_count int, is_custom tinyint(1), status tinyint(1), and created_at datetime.
+
+bookings
+
+store customer reservation details using: id int auto_increment primary key, booking_code varchar(50) unique, customer_name varchar(150), phone varchar(20), ip_address varchar(45), table_option_id int, custom_persons int, booking_date date, booking_time time, status varchar(30), session_id varchar(128), created_at datetime, and updated_at datetime.
+
+reserved_slots
+
+manage booked tables and unavailable time slots using: id int auto_increment primary key, booking_id int, booking_date date, booking_time time, table_option_id int, reserved_count int, status varchar(20), and created_at datetime.
+
+booking_requests
+
+store customer booking change and cancellation requests using: id int auto_increment primary key, booking_id int, customer_name varchar(150), phone varchar(20), request_type varchar(30), message text, status varchar(30), created_at datetime, and updated_at datetime.
+
+booking_sessions
+
+manage customer sessions using: id int auto_increment primary key, session_id varchar(128) unique, ip_address varchar(45), created_at datetime, expires_at datetime, and status tinyint(1). automatically expire sessions after 60 minutes.
+
+booking_settings
+
+store restaurant settings using: id int auto_increment primary key, setting_key varchar(100) unique, setting_value varchar(255), and updated_at datetime.
+
+also create a restaurant_tables table to store the 10 individual restaurant tables with their table numbers, seating capacities, and active status.
+
+create a menu_items table to store food names, descriptions, images, categories, prices, and availability.
+
+create a booking_food_items table to store selected food items, booking ids, quantities, item prices, and subtotals.
+
+connect all tables properly using primary keys and foreign keys.
+
+<!-- table-booking-security-and-rate-limiting-system -->
+
+create a database table named table_booking_attempts with the following fields: id (int, auto_increment primary key), booking_id (int), ip_address (varchar(45)), booking_time (timestamp), and booking_attempt (int). do not use signup_users_id because customer signup is not required.
+
+when a customer books a table, check their ip address and existing booking records in the database. allow only one confirmed booking per ip address. if the same ip tries to book another table, show an alert saying "you have already booked a table. please try again later." and temporarily block that ip for 1 minute.
+
+if a customer tries more than 5 booking attempts within 1 minute, block that ip for 1 minute and show an alert saying "please try again after 1 minute."
+
+when a table is successfully booked, display a red "booked" label on that table for all customers. show a green "available" label on tables that are free.
+
+if a booking is cancelled, update its status and make the table available again if no other reservation exists.
+
+when a booked table's reservation date and time expire, automatically change its status from "booked" to "available" so other customers can book it.
+
+use the existing bookings, reserved_slots, and restaurant_tables tables to manage reservations and table availability. apply all rate limits, duplicate booking checks, ip verification, and security checks on the backend.
+
+keep all existing bookings safe in the database. booking restrictions must not reset when customer sessions expire. make sure all database operations are secure and prevent duplicate or overlapping reservations.
+
+<!-- table booking status -->
+
+when a customer successfully books a table, show that table as booked in red for all other customers.
+
+automatically update table availability from the database whenever someone opens the table selection section.
+
+booked tables should not be selectable, while available tables should remain selectable.
+
+if a booking is cancelled or its reservation time expires, automatically make the table available again.
+
+keep table statuses updated for everyone without requiring a manual page refresh.
+
+
+Alert Fix: Replace all JavaScript alert() messages with custom website popups. Remove GitHub username, Gmail, and website domain from alert headings. Show only the required message and an OK button. Keep all existing booking, IP blocking, validation, and database functionality unchanged.
