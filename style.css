@@ -4799,3 +4799,347 @@ textarea.contact-input {
     width: 200px;
   }
 }
+
+
+/* ==========================================================================
+   MODERN TWO-PART VERTICAL TABLE SELECTION INTERFACE (select-table.html)
+   No floor plan, no images/icons, no table shapes, no card grid
+   Colours: #12372A (Dark Green), #D4AF37 (Golden), #FFF8E7 (Cream),
+            #FFFFFF (White), #E8F0E9 (Light Green), #D9534F (Red), #292321
+   ========================================================================== */
+.table-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 28px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.table-list-column {
+  background-color: #FFFFFF;
+  border: 1.5px solid #D4AF37;
+  border-radius: 12px;
+  padding: 22px 22px 24px 22px;
+  box-shadow: 0 10px 28px rgba(18, 55, 42, 0.08);
+  text-align: left;
+}
+
+.table-list-top-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.55);
+}
+
+.table-list-heading {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #12372A;
+  margin: 0;
+}
+
+.table-mini-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.table-mini-guide .color-guide-item {
+  font-size: 11.5px;
+  gap: 6px;
+}
+
+.table-mini-guide .color-guide-dot {
+  width: 11px;
+  height: 11px;
+}
+
+.vertical-table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vtable-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  border: 1px solid #D4AF37;
+  cursor: pointer;
+  font-family: var(--font-body);
+  text-align: left;
+  outline: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.vtable-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.vtable-index {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: center;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.vtable-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vtable-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.vtable-seats {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.vtable-status-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* AVAILABLE: Light Green (#E8F0E9) */
+.vtable-row.vstate-available {
+  background-color: #E8F0E9;
+  border-color: rgba(212, 175, 55, 0.75);
+  color: #12372A;
+}
+
+.vtable-row.vstate-available .vtable-index {
+  background-color: #FFFFFF;
+  color: #12372A;
+  border: 1px solid #D4AF37;
+}
+
+.vtable-row.vstate-available .vtable-seats {
+  color: #2c5243;
+}
+
+.vtable-row.vstate-available .vtable-status-tag {
+  background-color: #278A50;
+  color: #FFFFFF;
+}
+
+.vtable-row.vstate-available:hover {
+  transform: translateX(4px);
+  border-color: #12372A;
+  box-shadow: 0 6px 14px rgba(18, 55, 42, 0.12);
+}
+
+/* SELECTED: Golden (#D4AF37) */
+.vtable-row.vstate-selected {
+  background-color: #D4AF37;
+  border: 1.5px solid #12372A;
+  color: #12372A;
+  box-shadow: 0 8px 18px rgba(212, 175, 55, 0.4);
+  transform: translateX(4px);
+}
+
+.vtable-row.vstate-selected .vtable-index {
+  background-color: #12372A;
+  color: #FFF8E7;
+  border: 1px solid #12372A;
+}
+
+.vtable-row.vstate-selected .vtable-seats {
+  color: #292321;
+  font-weight: 600;
+}
+
+.vtable-row.vstate-selected .vtable-status-tag {
+  background-color: #12372A;
+  color: #D4AF37;
+}
+
+/* BOOKED: Red (#D9534F) */
+.vtable-row.vstate-booked {
+  background-color: #D9534F;
+  border-color: #b53b37;
+  color: #FFFFFF;
+  cursor: not-allowed;
+  opacity: 0.92;
+}
+
+.vtable-row.vstate-booked .vtable-index {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.vtable-row.vstate-booked .vtable-seats {
+  color: #fdecec;
+}
+
+.vtable-row.vstate-booked .vtable-status-tag {
+  background-color: #FFFFFF;
+  color: #D9534F;
+}
+
+/* Right Side: Large Elegant Selection Panel */
+.selection-detail-panel {
+  background-color: #FFFFFF;
+  border: 1.5px solid #D4AF37;
+  border-radius: 12px;
+  padding: 28px 26px;
+  box-shadow: 0 12px 32px rgba(18, 55, 42, 0.1);
+  position: sticky;
+  top: 96px;
+  text-align: left;
+}
+
+.sdp-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #B88E1E;
+  margin-bottom: 6px;
+}
+
+.sdp-title {
+  font-family: Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #12372A;
+  margin: 0 0 6px 0;
+  line-height: 1.2;
+}
+
+.sdp-subtitle {
+  font-size: 13px;
+  color: #666666;
+  margin: 0 0 20px 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.55);
+}
+
+.sdp-empty-state {
+  background-color: #FFF8E7;
+  border: 1px dashed #D4AF37;
+  border-radius: 10px;
+  padding: 26px 18px;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.sdp-empty-title {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #12372A;
+  margin: 0 0 6px 0;
+}
+
+.sdp-empty-desc {
+  font-size: 13px;
+  color: #666666;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.sdp-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sdp-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: #FFF8E7;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 8px;
+}
+
+.sdp-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #666666;
+}
+
+.sdp-value {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #12372A;
+  text-align: right;
+}
+
+.sdp-status-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  background-color: #D4AF37;
+  color: #12372A;
+}
+
+.sdp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(212, 175, 55, 0.5);
+}
+
+@media (max-width: 860px) {
+  .table-split-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .selection-detail-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .table-list-column,
+  .selection-detail-panel {
+    padding: 18px 14px;
+  }
+
+  .vtable-row {
+    padding: 11px 12px;
+  }
+
+  .sdp-title {
+    font-size: 24px;
+  }
+}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Select Your Table - ZAIKAA Restaurant</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="booking-theme-page zaikaa-booking-page">
 
@@ -40,7 +40,7 @@
     </div>
   </header>
 
-  <!-- TABLE SELECTION SECTION – UNIQUE MODERN ARCHITECTURAL DESIGN -->
+  <!-- TABLE SELECTION SECTION – TWO-PART MODERN VERTICAL INTERFACE -->
   <section class="zaikaa-section">
     <div class="zaikaa-container">
       <h1 class="table-select-heading">Select Your Table</h1>
@@ -69,41 +69,74 @@
         </div>
       </div>
 
-      <!-- SMALL COLOUR GUIDE ABOVE THE TABLE SELECTION DESIGN -->
-      <div class="table-color-guide" aria-label="Table Availability Guide">
-        <span class="color-guide-item"><span class="color-guide-dot guide-light-green"></span>AVAILABLE (Light Green)</span>
-        <span class="color-guide-item"><span class="color-guide-dot guide-red"></span>BOOKED (Red)</span>
-        <span class="color-guide-item"><span class="color-guide-dot guide-gold"></span>SELECTED (Golden)</span>
-      </div>
-
-      <p id="slotSummaryText" style="text-align: center; font-size: 13.5px; font-weight: 600; color: #12372A; margin-bottom: 18px;"></p>
-
-      <!-- RED WARNING IF USER CLICKS A BOOKED TABLE -->
-      <div id="slotWarning" class="slot-red-warning" role="alert" style="display: none; max-width: 680px; margin: 0 auto 18px auto;">
+      <!-- RED WARNING WHEN A BOOKED / OVERLAPPING TABLE IS CLICKED -->
+      <div id="slotWarning" class="slot-red-warning" role="alert" style="display: none; max-width: 720px; margin: 0 auto 18px auto;">
         Please select another date or time for booking this table.
       </div>
 
-      <div id="tablePageFeedback" class="booking-feedback" role="alert" style="display: none; max-width: 680px; margin: 0 auto 18px auto;"></div>
+      <div id="tablePageFeedback" class="booking-feedback" role="alert" style="display: none; max-width: 720px; margin: 0 auto 18px auto;"></div>
 
-      <!-- UNIQUE MULTI-SHAPE ARCHITECTURAL SEATING ARRANGEMENT (PURE CSS SHAPES, NO IMAGES/ICONS) -->
-      <div id="seatingStudio" class="seating-studio"></div>
+      <!-- TWO-PART SPLIT LAYOUT: LEFT VERTICAL NUMBERED LIST + RIGHT SELECTION PANEL -->
+      <div class="table-split-layout">
 
-      <!-- SELECTED TABLE NUMBER & SEATING CAPACITY BELOW THE DESIGN -->
-      <div id="tableSelectedBanner" class="table-selected-banner" style="display: none;">
-        <div>
-          <p class="table-selected-msg">Your Table Has Been Selected</p>
-          <p id="tableSelectedMeta" class="table-selected-meta"></p>
+        <!-- LEFT PART: VERTICAL NUMBERED LIST OF ALL 10 TABLES -->
+        <div class="table-list-column">
+          <div class="table-list-top-guide">
+            <h2 class="table-list-heading">All Restaurant Tables (1 &ndash; 10)</h2>
+            <div class="table-mini-guide" aria-label="Availability Colour Guide">
+              <span class="color-guide-item"><span class="color-guide-dot guide-light-green"></span>Available</span>
+              <span class="color-guide-item"><span class="color-guide-dot guide-red"></span>Booked</span>
+              <span class="color-guide-item"><span class="color-guide-dot guide-gold"></span>Selected</span>
+            </div>
+          </div>
+
+          <div id="verticalTableList" class="vertical-table-list" role="listbox" aria-label="Restaurant Tables"></div>
         </div>
-        <span class="td-status-pill td-status-available">SELECTED</span>
-      </div>
 
-      <div class="wizard-nav-bar" style="margin-top: 24px;">
-        <a href="reservation.html" class="btn-zaikaa-outline">
-          <i class="fa-solid fa-arrow-left"></i> Back
-        </a>
-        <button type="button" id="btnTableNext" class="btn-table-next-exact" disabled>
-          Next <i class="fa-solid fa-arrow-right"></i>
-        </button>
+        <!-- RIGHT PART: LARGE ELEGANT SELECTION PANEL -->
+        <aside class="selection-detail-panel" aria-live="polite">
+          <span class="sdp-eyebrow">Current Selection</span>
+          <h2 id="sdpTitle" class="sdp-title">No Table Selected</h2>
+          <p id="sdpSubtitle" class="sdp-subtitle">Select any available table from the vertical list on the left.</p>
+
+          <div id="sdpEmptyState" class="sdp-empty-state">
+            <p class="sdp-empty-title">Choose an Available Table</p>
+            <p class="sdp-empty-desc">Click any light-green available table on the left to review its seating capacity and proceed to our food menu.</p>
+          </div>
+
+          <div id="sdpDetailsWrap" class="sdp-info-list" style="display: none;">
+            <div class="sdp-info-row">
+              <span class="sdp-label">Selected Table Number</span>
+              <span id="sdpTableNum" class="sdp-value">-</span>
+            </div>
+            <div class="sdp-info-row">
+              <span class="sdp-label">Seating Capacity</span>
+              <span id="sdpSeats" class="sdp-value">-</span>
+            </div>
+            <div class="sdp-info-row">
+              <span class="sdp-label">Booking Date</span>
+              <span id="sdpDate" class="sdp-value">-</span>
+            </div>
+            <div class="sdp-info-row">
+              <span class="sdp-label">Booking Time</span>
+              <span id="sdpTime" class="sdp-value">-</span>
+            </div>
+            <div class="sdp-info-row">
+              <span class="sdp-label">Availability Status</span>
+              <span id="sdpStatus" class="sdp-status-pill">SELECTED</span>
+            </div>
+          </div>
+
+          <div class="sdp-actions">
+            <a href="reservation.html" class="btn-zaikaa-outline">
+              <i class="fa-solid fa-arrow-left"></i> Back
+            </a>
+            <button type="button" id="btnTableNext" class="btn-table-next-exact" disabled>
+              Next <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </aside>
+
       </div>
     </div>
   </section>
@@ -154,12 +187,18 @@
 
       ZB.updateHeaderCartBadge(draft.cart);
 
-      const slotSummaryText = document.getElementById('slotSummaryText');
+      const verticalTableList = document.getElementById('verticalTableList');
       const slotWarning = document.getElementById('slotWarning');
       const feedback = document.getElementById('tablePageFeedback');
-      const seatingStudio = document.getElementById('seatingStudio');
-      const tableSelectedBanner = document.getElementById('tableSelectedBanner');
-      const tableSelectedMeta = document.getElementById('tableSelectedMeta');
+      const sdpTitle = document.getElementById('sdpTitle');
+      const sdpSubtitle = document.getElementById('sdpSubtitle');
+      const sdpEmptyState = document.getElementById('sdpEmptyState');
+      const sdpDetailsWrap = document.getElementById('sdpDetailsWrap');
+      const sdpTableNum = document.getElementById('sdpTableNum');
+      const sdpSeats = document.getElementById('sdpSeats');
+      const sdpDate = document.getElementById('sdpDate');
+      const sdpTime = document.getElementById('sdpTime');
+      const sdpStatus = document.getElementById('sdpStatus');
       const btnTableNext = document.getElementById('btnTableNext');
 
       let tables = [];
@@ -167,153 +206,90 @@
       let durationMinutes = 60;
       let selectedTableNumber = draft.table_number ? Number(draft.table_number) : null;
 
-      slotSummaryText.textContent =
-        'Reservation for ' + draft.customer_name + ' • ' + draft.booking_date + ' at ' + ZB.formatTimeLabel(draft.booking_time);
-
-      // Unique architectural shape + decorative CSS seat blueprint per table (1 to 10)
-      const TABLE_BLUEPRINTS = {
-        1:  { shape: 'shape-capsule',   top: 0, bottom: 0, left: true,  right: true,  bench: false },
-        2:  { shape: 'shape-circle',    top: 1, bottom: 1, left: false, right: false, bench: false },
-        3:  { shape: 'shape-square',    top: 1, bottom: 1, left: true,  right: true,  bench: false },
-        4:  { shape: 'shape-salon',     top: 2, bottom: 2, left: false, right: false, bench: false },
-        5:  { shape: 'shape-booth',     top: 0, bottom: 2, left: false, right: false, bench: true  },
-        6:  { shape: 'shape-oval',      top: 3, bottom: 3, left: false, right: false, bench: false },
-        7:  { shape: 'shape-rect-6',    top: 2, bottom: 2, left: true,  right: true,  bench: false },
-        8:  { shape: 'shape-rect-8',    top: 3, bottom: 3, left: true,  right: true,  bench: false },
-        9:  { shape: 'shape-stadium-8', top: 4, bottom: 4, left: false, right: false, bench: false },
-        10: { shape: 'shape-banquet-10',top: 4, bottom: 4, left: true,  right: true,  bench: false }
-      };
-
-      const SEATING_ZONES = [
-        { title: 'Intimate Bistro Alcove',        tag: '2-Seat Tables',        nums: [1, 2],    staggered: false },
-        { title: 'Central Courtyard Lounge',      tag: '4-Seat Tables',        nums: [3, 4, 5], staggered: true  },
-        { title: 'Family Dining Pavilion',        tag: '6-Seat Tables',        nums: [6, 7],    staggered: false },
-        { title: 'Grand Celebration & Royal Wing',tag: '8 & 10-Seat Tables',   nums: [8, 9, 10],staggered: false }
-      ];
-
-      function buildDecorativeSeatsHtml(bp) {
-        let html = '';
-        if (bp.bench) {
-          html += '<div class="seat-row-top"><span class="deco-bench" aria-hidden="true"></span></div>';
-        } else if (bp.top > 0) {
-          html += '<div class="seat-row-top">';
-          for (let i = 0; i < bp.top; i++) html += '<span class="deco-seat" aria-hidden="true"></span>';
-          html += '</div>';
-        }
-        if (bp.bottom > 0) {
-          html += '<div class="seat-row-bottom">';
-          for (let i = 0; i < bp.bottom; i++) html += '<span class="deco-seat deco-seat-bottom" aria-hidden="true"></span>';
-          html += '</div>';
-        }
-        if (bp.left) {
-          html += '<div class="seat-side-left"><span class="deco-seat deco-seat-vert" aria-hidden="true"></span></div>';
-        }
-        if (bp.right) {
-          html += '<div class="seat-side-right"><span class="deco-seat deco-seat-vert deco-seat-vert-right" aria-hidden="true"></span></div>';
-        }
-        return html;
-      }
-
-      function updateSelectedDisplay(tbl) {
+      function updateRightPanel(tbl) {
         if (!tbl) {
-          tableSelectedBanner.style.display = 'none';
+          sdpTitle.textContent = 'No Table Selected';
+          sdpSubtitle.textContent = 'Guest: ' + draft.customer_name + ' • ' + draft.booking_date + ' at ' + ZB.formatTimeLabel(draft.booking_time);
+          sdpEmptyState.style.display = 'block';
+          sdpDetailsWrap.style.display = 'none';
           btnTableNext.disabled = true;
           return;
         }
-        tableSelectedMeta.textContent =
-          'Selected Table: Table ' + tbl.table_number + ' • Seating Capacity: ' + tbl.seats + ' Seats';
-        tableSelectedBanner.style.display = 'flex';
+
+        sdpTitle.textContent = 'Table ' + tbl.table_number;
+        sdpSubtitle.textContent = 'Your Table Has Been Selected for ' + draft.customer_name;
+        sdpEmptyState.style.display = 'none';
+        sdpDetailsWrap.style.display = 'flex';
+        sdpTableNum.textContent = 'Table ' + tbl.table_number;
+        sdpSeats.textContent = tbl.seats + ' Seats';
+        sdpDate.textContent = draft.booking_date;
+        sdpTime.textContent = ZB.formatTimeLabel(draft.booking_time);
+        sdpStatus.textContent = 'AVAILABLE • SELECTED';
         btnTableNext.disabled = false;
       }
 
-      function renderSeatingStudio() {
-        seatingStudio.innerHTML = '';
+      function renderVerticalList() {
+        verticalTableList.innerHTML = '';
         let availableCount = 0;
 
-        const tableByNum = {};
-        tables.forEach(function (t) { tableByNum[Number(t.table_number)] = t; });
+        tables.forEach(function (tbl) {
+          const isBooked = ZB.isTableReservedForSlot(
+            reservedSlots,
+            tbl.table_number,
+            draft.booking_date,
+            draft.booking_time,
+            durationMinutes
+          );
+          if (!isBooked) availableCount++;
 
-        SEATING_ZONES.forEach(function (zone) {
-          const zoneEl = document.createElement('div');
-          zoneEl.className = 'seating-zone';
+          const isSelected = !isBooked && Number(selectedTableNumber) === Number(tbl.table_number);
+          const stateClass = isBooked ? 'vstate-booked' : (isSelected ? 'vstate-selected' : 'vstate-available');
+          const statusText = isBooked ? 'BOOKED' : (isSelected ? 'SELECTED' : 'AVAILABLE');
+          const numStr = String(tbl.table_number).padStart(2, '0');
 
-          const header = document.createElement('div');
-          header.className = 'seating-zone-header';
-          header.innerHTML =
-            '<span class="seating-zone-label">' + zone.title + '</span>' +
-            '<span class="seating-zone-tag">' + zone.tag + '</span>';
-          zoneEl.appendChild(header);
+          const rowBtn = document.createElement('button');
+          rowBtn.type = 'button';
+          rowBtn.className = 'vtable-row ' + stateClass;
+          rowBtn.setAttribute('role', 'option');
+          rowBtn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          rowBtn.setAttribute('aria-disabled', isBooked ? 'true' : 'false');
 
-          const rowEl = document.createElement('div');
-          rowEl.className = 'zone-row' + (zone.staggered ? ' zone-row-staggered' : '');
-
-          zone.nums.forEach(function (num) {
-            const tbl = tableByNum[num];
-            if (!tbl) return;
-
-            const isBooked = ZB.isTableReservedForSlot(
-              reservedSlots,
-              tbl.table_number,
-              draft.booking_date,
-              draft.booking_time,
-              durationMinutes
-            );
-            if (!isBooked) availableCount++;
-
-            const isSelected = !isBooked && Number(selectedTableNumber) === Number(tbl.table_number);
-            const stateClass = isBooked ? 'state-booked' : (isSelected ? 'state-selected' : 'state-available');
-            const statusText = isBooked ? 'BOOKED' : (isSelected ? 'SELECTED' : 'AVAILABLE');
-            const bp = TABLE_BLUEPRINTS[num] || TABLE_BLUEPRINTS[3];
-
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'arch-table-btn ' + bp.shape + ' ' + stateClass;
-            btn.setAttribute(
-              'aria-label',
-              'Table ' + tbl.table_number + ', ' + tbl.seats + ' Seats, ' + statusText
-            );
-
-            btn.innerHTML =
-              '<div class="arch-stage">' +
-                buildDecorativeSeatsHtml(bp) +
-                '<div class="arch-surface">' +
-                  '<span class="arch-num">Table ' + tbl.table_number + '</span>' +
-                  '<span class="arch-cap">' + tbl.seats + ' Seats</span>' +
-                '</div>' +
+          rowBtn.innerHTML =
+            '<div class="vtable-left">' +
+              '<span class="vtable-index">' + numStr + '</span>' +
+              '<div class="vtable-text">' +
+                '<span class="vtable-name">Table ' + tbl.table_number + '</span>' +
+                '<span class="vtable-seats">' + tbl.seats + ' Seats</span>' +
               '</div>' +
-              '<span class="arch-status-pill">' + statusText + '</span>';
+            '</div>' +
+            '<span class="vtable-status-tag">' + statusText + '</span>';
 
-            btn.addEventListener('click', function () {
-              if (isBooked) {
-                slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
-                slotWarning.style.display = 'block';
-                slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                return;
-              }
-              slotWarning.style.display = 'none';
-              feedback.style.display = 'none';
+          rowBtn.addEventListener('click', function () {
+            if (isBooked) {
+              slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
+              slotWarning.style.display = 'block';
+              slotWarning.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              return;
+            }
+            slotWarning.style.display = 'none';
+            feedback.style.display = 'none';
 
-              selectedTableNumber = tbl.table_number;
-              const updated = ZB.loadDraft();
-              updated.table_number = tbl.table_number;
-              updated.table_seats = tbl.seats;
-              updated.table_zone = tbl.zone || zone.title;
-              ZB.saveDraft(updated);
+            selectedTableNumber = tbl.table_number;
+            const updated = ZB.loadDraft();
+            updated.table_number = tbl.table_number;
+            updated.table_seats = tbl.seats;
+            updated.table_zone = tbl.zone || 'Main Dining Hall';
+            ZB.saveDraft(updated);
 
-              renderSeatingStudio();
-              updateSelectedDisplay(tbl);
-              tableSelectedBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-
-            rowEl.appendChild(btn);
+            renderVerticalList();
+            updateRightPanel(tbl);
           });
 
-          zoneEl.appendChild(rowEl);
-          seatingStudio.appendChild(zoneEl);
+          verticalTableList.appendChild(rowBtn);
         });
 
-        const selectedObj = tableByNum[Number(selectedTableNumber)] || null;
-        updateSelectedDisplay(selectedObj);
+        const selectedObj = tables.find(function (t) { return Number(t.table_number) === Number(selectedTableNumber); }) || null;
+        updateRightPanel(selectedObj);
 
         if (availableCount === 0) {
           slotWarning.textContent = ZB.SLOT_WARNING_TEXT;
@@ -323,7 +299,7 @@
 
       btnTableNext.addEventListener('click', function () {
         if (!selectedTableNumber) {
-          feedback.textContent = 'Please select an available table first.';
+          feedback.textContent = 'Please select an available table from the list first.';
           feedback.className = 'booking-feedback booking-feedback-error';
           feedback.style.display = 'block';
           return;
@@ -349,7 +325,7 @@
           }
         }
 
-        renderSeatingStudio();
+        renderVerticalList();
       }
 
       refreshLiveStatuses(true);

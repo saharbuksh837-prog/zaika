@@ -1,6 +1,6 @@
 <!-- ZAIKAA RESTAURANT – TABLE BOOKING SYSTEM -->
 
-database name: zaikaa_db
+database name: zaika2_db
 
 build a smart and secure restaurant table reservation system.
 
@@ -34,21 +34,23 @@ when customers fill in all information and click the next button, save their det
 
 <!-- table-selection-section -->
 
-<!-- TABLE SELECTION SECTION – NEW UNIQUE DESIGN -->
+<!-- TABLE SELECTION SECTION – COMPLETELY NEW DESIGN -->
 
 create a simple and beautiful table selection section with a cream background. add a heading (select your table) in dark green colour, font size 32px, and font family georgia.
 
 below the heading write a short description (choose a table for your family and friends and enjoy your meal at zaikaa restaurant.) in grey colour and font size 14px.
 
-<!-- UNIQUE TABLE DESIGN -->
+<!-- NEW TABLE SELECTION LAYOUT -->
 
-create a completely new and unique restaurant table selection design. do not copy the previous design or use a normal table card grid or restaurant floor plan layout.
+create a completely different and modern vertical table selection interface. do not use a restaurant floor plan, table images, food images, table icons, round table shapes, rectangular table shapes, or a normal card grid.
 
-display 10 restaurant tables in an elegant modern seating arrangement. use a combination of different table shapes, sizes, positions, and seating arrangements to create a visually attractive design.
+divide the section into two parts.
 
-do not use table images, food images, or table icons. create all tables using css shapes, borders, and simple decorative seat elements.
+on the left side, display all 10 tables in a clean vertical numbered list with table number, seating capacity, and availability status.
 
-show every table with its table number and seating capacity.
+on the right side, display a large elegant selection panel showing the currently selected table number, seating capacity, booking date, booking time, and availability status.
+
+use thin golden borders, dark green text, cream backgrounds, and elegant spacing to create a premium restaurant booking appearance.
 
 table 1 and table 2 should have 2 seats, table 3, table 4, and table 5 should have 4 seats, table 6 and table 7 should have 6 seats, table 8 and table 9 should have 8 seats, and table 10 should have 10 seats.
 
@@ -56,23 +58,29 @@ table 1 and table 2 should have 2 seats, table 3, table 4, and table 5 should ha
 
 show available tables in light green, booked tables in red, and the selected table in golden colour.
 
-add a small colour guide above the table selection design.
+add a small colour guide above the table list.
 
-when a customer books a table successfully, that specific table must automatically show as booked in red for every visitor.
+when a customer successfully books a table, automatically show that specific table as booked in red for every visitor.
 
-when the reservation is cancelled or its complete booking duration expires, automatically show that table as available in light green.
+when a reservation is cancelled or its complete booking duration expires, automatically show that table as available in light green.
 
-fetch the latest table availability from the database according to the selected booking date and time. do not show a table as available if another active reservation overlaps with the selected time.
+fetch the latest availability from the database according to the selected booking date and time.
+
+do not allow customers to select booked tables or tables with overlapping reservations.
 
 <!-- TABLE SELECTION FUNCTIONALITY -->
 
-customers can click any available table to select it. booked tables must not be selectable.
+customers can click any available table from the vertical list to select it.
 
 allow only one table to be selected at a time.
 
-show the selected table number and seating capacity below the table selection design.
+update the right-side selection panel immediately when a customer selects another table.
+
+show the selected table number and seating capacity clearly.
 
 add a button (next) with golden background, dark green text, and padding 12px 25px. when customers select an available table and click next, save the selected table and open the food menu section.
+
+
 
 
 
@@ -163,7 +171,7 @@ make every button work correctly and make the complete booking process simple an
 
 <!-- database-structure -->
 
-use the existing mysql database zaikaa_db and create the following tables:
+use the existing mysql database zaika2_db and create the following tables:
 
 table_options
 
@@ -214,3 +222,15 @@ when a booked table's reservation date and time expire, automatically change its
 use the existing bookings, reserved_slots, and restaurant_tables tables to manage reservations and table availability. apply all rate limits, duplicate booking checks, ip verification, and security checks on the backend.
 
 keep all existing bookings safe in the database. booking restrictions must not reset when customer sessions expire. make sure all database operations are secure and prevent duplicate or overlapping reservations.
+
+<!-- table booking status -->
+
+when a customer successfully books a table, show that table as booked in red for all other customers.
+
+automatically update table availability from the database whenever someone opens the table selection section.
+
+booked tables should not be selectable, while available tables should remain selectable.
+
+if a booking is cancelled or its reservation time expires, automatically make the table available again.
+
+keep table statuses updated for everyone without requiring a manual page refresh.
