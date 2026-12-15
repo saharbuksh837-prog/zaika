@@ -34,24 +34,49 @@ when customers fill in all information and click the next button, save their det
 
 <!-- table-selection-section -->
 
+<!-- TABLE SELECTION SECTION – NEW UNIQUE DESIGN -->
+
 create a simple and beautiful table selection section with a cream background. add a heading (select your table) in dark green colour, font size 32px, and font family georgia.
 
 below the heading write a short description (choose a table for your family and friends and enjoy your meal at zaikaa restaurant.) in grey colour and font size 14px.
 
-display 10 restaurant tables in a modern top-view restaurant floor layout. do not use table images, food images, or table icons. create tables using simple round and rectangular shapes with clean borders and soft shadows. arrange them naturally with enough space between each table to give the appearance of a real restaurant floor plan.
+<!-- UNIQUE TABLE DESIGN -->
 
-show every table with its table number and seating capacity. use small seat shapes around round and rectangular tables to show their seating arrangement. keep the design simple, realistic, neat, and different from a normal table card grid.
+create a completely new and unique restaurant table selection design. do not copy the previous design or use a normal table card grid or restaurant floor plan layout.
+
+display 10 restaurant tables in an elegant modern seating arrangement. use a combination of different table shapes, sizes, positions, and seating arrangements to create a visually attractive design.
+
+do not use table images, food images, or table icons. create all tables using css shapes, borders, and simple decorative seat elements.
+
+show every table with its table number and seating capacity.
 
 table 1 and table 2 should have 2 seats, table 3, table 4, and table 5 should have 4 seats, table 6 and table 7 should have 6 seats, table 8 and table 9 should have 8 seats, and table 10 should have 10 seats.
 
-show available tables in light green, booked tables in red, and the selected table in golden colour. add a small colour guide above the restaurant floor layout.
+<!-- TABLE AVAILABILITY STATUS -->
 
-customers can click any available table to select it. show the selected table number and seating capacity below the layout.
+show available tables in light green, booked tables in red, and the selected table in golden colour.
+
+add a small colour guide above the table selection design.
+
+when a customer books a table successfully, that specific table must automatically show as booked in red for every visitor.
+
+when the reservation is cancelled or its complete booking duration expires, automatically show that table as available in light green.
+
+fetch the latest table availability from the database according to the selected booking date and time. do not show a table as available if another active reservation overlaps with the selected time.
+
+<!-- TABLE SELECTION FUNCTIONALITY -->
+
+customers can click any available table to select it. booked tables must not be selectable.
+
+allow only one table to be selected at a time.
+
+show the selected table number and seating capacity below the table selection design.
 
 add a button (next) with golden background, dark green text, and padding 12px 25px. when customers select an available table and click next, save the selected table and open the food menu section.
 
-keep the complete design simple, clean, attractive, and easy to use on desktop, tablet, and mobile screens.
 
+
+make the table selection design completely different from the previous restaurant booking design while keeping the same dark green and golden colour combination, headings, typography, and booking functionality.
 <!-- food-menu-section -->
 
 create a beautiful food menu section with a cream background and a heading (our delicious food menu) in dark green colour, font size 35px, and font family georgia.

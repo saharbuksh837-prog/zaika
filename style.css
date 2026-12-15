@@ -4410,3 +4410,392 @@ textarea.contact-input {
     font-size: 26px;
   }
 }
+
+
+/* ==========================================================================
+   UNIQUE MODERN ARCHITECTURAL SEATING ARRANGEMENT (select-table.html)
+   Pure CSS shapes & decorative seat elements — NO card grid, NO images/icons
+   Colours: #12372A, #D4AF37, #FFF8E7, #FFFFFF, #E8F0E9, #D9534F, #292321
+   ========================================================================== */
+.guide-light-green {
+  background-color: #E8F0E9;
+  border: 2px solid #278A50;
+}
+
+.seating-studio {
+  background-color: #FFFFFF;
+  border: 2px solid #D4AF37;
+  border-radius: 20px;
+  padding: 32px 28px 34px 28px;
+  box-shadow: 0 14px 36px rgba(18, 55, 42, 0.09);
+  margin-bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.seating-zone {
+  position: relative;
+  padding: 22px 20px 26px 20px;
+  background-color: #FFF8E7;
+  border: 1px dashed rgba(212, 175, 55, 0.75);
+  border-radius: 16px;
+}
+
+.seating-zone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(18, 55, 42, 0.12);
+}
+
+.seating-zone-label {
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #12372A;
+  letter-spacing: 0.4px;
+}
+
+.seating-zone-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #12372A;
+  background-color: rgba(212, 175, 55, 0.25);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* Asymmetric natural rows inside zones */
+.zone-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 32px 24px;
+}
+
+.zone-row-staggered {
+  justify-content: space-evenly;
+}
+
+.zone-row-staggered .arch-table-btn:nth-child(2) {
+  transform: translateY(14px);
+}
+
+.zone-row-staggered .arch-table-btn:nth-child(2):hover:not(.state-booked) {
+  transform: translateY(10px);
+}
+
+/* Base interactive architectural table wrapper (NO white card box!) */
+.arch-table-btn {
+  background: transparent;
+  border: none;
+  padding: 8px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  outline: none;
+  font-family: var(--font-body);
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.arch-table-btn:hover:not(.state-booked) {
+  transform: translateY(-4px);
+}
+
+.arch-table-btn.state-booked {
+  cursor: not-allowed;
+}
+
+/* Stage that holds CSS decorative seats around the CSS table shape */
+.arch-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+}
+
+/* Core tabletop surface (varies by shape class) */
+.arch-surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: all 0.25s ease;
+  text-align: center;
+}
+
+.arch-num {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.arch-cap {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+/* Status Pill beneath each table shape */
+.arch-status-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+/* ---------- STATE COLOURS (LIGHT GREEN / RED / GOLDEN) ---------- */
+/* AVAILABLE: Light Green (#E8F0E9) */
+.arch-table-btn.state-available .arch-surface {
+  background-color: #E8F0E9;
+  color: #12372A;
+  border: 2.5px solid #278A50;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.7), 0 8px 18px rgba(18, 55, 42, 0.12);
+}
+
+.arch-table-btn.state-available:hover .arch-surface {
+  background-color: #d6ead9;
+  border-color: #12372A;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.8), 0 12px 24px rgba(39, 138, 80, 0.28);
+}
+
+.arch-table-btn.state-available .arch-status-pill {
+  background-color: #278A50;
+  color: #FFFFFF;
+}
+
+/* BOOKED: Red (#D9534F) */
+.arch-table-btn.state-booked .arch-surface {
+  background-color: #D9534F;
+  color: #FFFFFF;
+  border: 2.5px solid #a83330;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.18), 0 6px 14px rgba(217, 83, 79, 0.32);
+}
+
+.arch-table-btn.state-booked .arch-status-pill {
+  background-color: #D9534F;
+  color: #FFFFFF;
+}
+
+/* SELECTED: Golden (#D4AF37) */
+.arch-table-btn.state-selected .arch-surface {
+  background-color: #D4AF37;
+  color: #12372A;
+  border: 3px solid #12372A;
+  box-shadow: inset 0 0 0 3px rgba(255, 248, 231, 0.55), 0 0 0 4px rgba(212, 175, 55, 0.35), 0 12px 26px rgba(212, 175, 55, 0.45);
+  transform: scale(1.04);
+}
+
+.arch-table-btn.state-selected .arch-status-pill {
+  background-color: #D4AF37;
+  color: #12372A;
+  border: 1px solid #12372A;
+}
+
+/* ---------- 10 UNIQUE TABLE SHAPES & SIZES ---------- */
+/* Shape 1: Tall Bistro Capsule (Table 1 - 2 Seats) */
+.shape-capsule .arch-surface {
+  width: 96px;
+  height: 118px;
+  border-radius: 48px;
+}
+
+/* Shape 2: Sleek Circular Café Table (Table 2 - 2 Seats) */
+.shape-circle .arch-surface {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+}
+
+/* Shape 3: Rounded Square Courtyard Table (Table 3 - 4 Seats) */
+.shape-square .arch-surface {
+  width: 118px;
+  height: 118px;
+  border-radius: 20px;
+}
+
+/* Shape 4: Chamfered Octagon-Style Salon Table (Table 4 - 4 Seats) */
+.shape-salon .arch-surface {
+  width: 132px;
+  height: 112px;
+  border-radius: 34px 12px 34px 12px;
+}
+
+/* Shape 5: Curved Booth Table (Table 5 - 4 Seats) */
+.shape-booth .arch-surface {
+  width: 144px;
+  height: 98px;
+  border-radius: 46px 46px 14px 14px;
+}
+
+/* Shape 6: Wide Oval Family Table (Table 6 - 6 Seats) */
+.shape-oval .arch-surface {
+  width: 196px;
+  height: 102px;
+  border-radius: 999px;
+}
+
+/* Shape 7: Executive Lounge Rectangle (Table 7 - 6 Seats) */
+.shape-rect-6 .arch-surface {
+  width: 194px;
+  height: 104px;
+  border-radius: 14px;
+}
+
+/* Shape 8: Long Celebration Rectangle (Table 8 - 8 Seats) */
+.shape-rect-8 .arch-surface {
+  width: 244px;
+  height: 106px;
+  border-radius: 14px;
+}
+
+/* Shape 9: Grand Curved Stadium Table (Table 9 - 8 Seats) */
+.shape-stadium-8 .arch-surface {
+  width: 248px;
+  height: 108px;
+  border-radius: 54px;
+}
+
+/* Shape 10: Royal Banquet Centerpiece (Table 10 - 10 Seats) */
+.shape-banquet-10 .arch-surface {
+  width: 310px;
+  height: 114px;
+  border-radius: 22px;
+}
+
+/* ---------- DECORATIVE PURE-CSS SEAT ELEMENTS ---------- */
+.seat-row-top,
+.seat-row-bottom {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.seat-row-top {
+  top: 4px;
+}
+
+.seat-row-bottom {
+  bottom: 4px;
+}
+
+.seat-side-left,
+.seat-side-right {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.seat-side-left {
+  left: 6px;
+}
+
+.seat-side-right {
+  right: 6px;
+}
+
+.deco-seat {
+  display: inline-block;
+  width: 26px;
+  height: 11px;
+  border-radius: 6px 6px 3px 3px;
+  background-color: #12372A;
+  border: 1.5px solid #D4AF37;
+  transition: all 0.25s ease;
+}
+
+.deco-seat-bottom {
+  border-radius: 3px 3px 6px 6px;
+}
+
+.deco-seat-vert {
+  width: 11px;
+  height: 28px;
+  border-radius: 6px 3px 3px 6px;
+}
+
+.deco-seat-vert-right {
+  border-radius: 3px 6px 6px 3px;
+}
+
+/* Curved banquette bench for Table 5 */
+.deco-bench {
+  display: inline-block;
+  width: 112px;
+  height: 13px;
+  border-radius: 14px 14px 4px 4px;
+  background-color: #12372A;
+  border: 1.5px solid #D4AF37;
+}
+
+.arch-table-btn.state-selected .deco-seat,
+.arch-table-btn.state-selected .deco-bench {
+  background-color: #D4AF37;
+  border-color: #12372A;
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.55);
+}
+
+.arch-table-btn.state-booked .deco-seat,
+.arch-table-btn.state-booked .deco-bench {
+  background-color: #e69593;
+  border-color: #D9534F;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  .seating-studio {
+    padding: 20px 14px;
+    gap: 20px;
+  }
+
+  .seating-zone {
+    padding: 16px 12px 20px 12px;
+  }
+
+  .zone-row-staggered .arch-table-btn:nth-child(2) {
+    transform: none;
+  }
+
+  .shape-rect-8 .arch-surface,
+  .shape-stadium-8 .arch-surface {
+    width: 210px;
+  }
+
+  .shape-banquet-10 .arch-surface {
+    width: 245px;
+  }
+}
+
+@media (max-width: 420px) {
+  .shape-oval .arch-surface,
+  .shape-rect-6 .arch-surface,
+  .shape-rect-8 .arch-surface,
+  .shape-stadium-8 .arch-surface,
+  .shape-banquet-10 .arch-surface {
+    width: 200px;
+  }
+}
