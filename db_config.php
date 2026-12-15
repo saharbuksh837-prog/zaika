@@ -1,13 +1,13 @@
 <?php
 /**
  * ZAIKA Restaurant - Database Configuration, Settings & Hourly Session Management
- * Database: zaikaa_db
+ * Database: zaika2_db
  */
 
 declare(strict_types=1);
 
 const DB_HOST = 'localhost';
-const DB_NAME = 'zaikaa_db';
+const DB_NAME = 'zaika2_db';
 const DB_USER = 'root';
 const DB_PASS = '';
 

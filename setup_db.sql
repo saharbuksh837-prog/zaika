@@ -1,11 +1,11 @@
--- ZAIKA Restaurant - Complete 9-Table Relational Reservation Database
--- Database: zaikaa_db
+-- ZAIKA Restaurant - Complete 10-Table Relational Reservation Database
+-- Database: zaika2_db
 
-CREATE DATABASE IF NOT EXISTS `zaikaa_db`
+CREATE DATABASE IF NOT EXISTS `zaika2_db`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_general_ci;
 
-USE `zaikaa_db`;
+USE `zaika2_db`;
 
 -- 1. Table: table_options
 CREATE TABLE IF NOT EXISTS `table_options` (
